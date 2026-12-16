@@ -1,16 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
-import { PORTFOLIO_DATA } from "@/lib/constants";
+import { usePortfolioData } from "@/lib/portfolio-context";
 import { ProjectCard } from "@/components/ui/ProjectCard";
 import IframeProjectCard from "../ui/IFrameProjectCard";
 
 export function ProjectsSection() {
   const [showAll, setShowAll] = useState(false);
-  const { projects } = PORTFOLIO_DATA;
+  const { projects, settings } = usePortfolioData();
+  const projectsCopy = settings.siteCopy.projects;
 
   // Sort projects by featured and year
-  const sortedProjects = [...projects].sort((a, b) => {
+  const sortedProjects = projects.filter((project) => project.visible !== false).sort((a, b) => {
     if (a.featured && !b.featured) return -1;
     if (!a.featured && b.featured) return 1;
     return parseInt(b.year) - parseInt(a.year);
@@ -29,17 +30,20 @@ export function ProjectsSection() {
     (p) => !firstThree.includes(p) && p.id !== 4
   );
 
+  if (sortedProjects.length === 0) {
+    return null;
+  }
+
   return (
     <section id="projects" className="scroll-mt-0 py-16 md:py-24 px-6">
       <div className="container mx-auto max-w-7xl">
         {/* Header */}
         <div className="text-center mb-16">
           <h2 className="text-4xl lg:text-5xl font-audiowide mb-6">
-            Featured Projects
+            {projectsCopy.heading}
           </h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            A selection of my recent work showcasing different skills and
-            approaches to solving complex design challenges.
+            {projectsCopy.introduction}
           </p>
         </div>
 
@@ -71,7 +75,9 @@ export function ProjectsSection() {
               onClick={() => setShowAll(!showAll)}
               className="rounded-md border border-border px-6 py-3 transition hover:bg-accent"
             >
-              {showAll ? "-- Show Less --" : "-- Show More --"}
+              {showAll
+                ? projectsCopy.showLessLabel
+                : projectsCopy.showMoreLabel}
             </button>
           </div>
         )}

@@ -4,8 +4,19 @@ import type { AppProps } from "next/app";
 import Head from "next/head";
 import "../styles/globals.css";
 import { ThemeProvider } from "@/components/ui/ThemeProvider";
+import { PortfolioDataProvider } from "@/lib/portfolio-context";
+import type { PortfolioData } from "@/lib/portfolio-data";
+import { PORTFOLIO_DATA } from "@/lib/constants";
 
-export default function MyApp({ Component, pageProps }: AppProps) {
+interface AppPageProps {
+  portfolioData?: PortfolioData;
+  [key: string]: unknown;
+}
+
+export default function MyApp({
+  Component,
+  pageProps,
+}: AppProps<AppPageProps>) {
   return (
     <>
       <Head>
@@ -29,9 +40,9 @@ export default function MyApp({ Component, pageProps }: AppProps) {
 
       <div className="font-montserrat theme-transition">
         <ThemeProvider defaultTheme="system" storageKey="ui-theme">
-          <main>
+          <PortfolioDataProvider value={pageProps.portfolioData ?? PORTFOLIO_DATA}>
             <Component {...pageProps} />
-          </main>
+          </PortfolioDataProvider>
         </ThemeProvider>
       </div>
     </>

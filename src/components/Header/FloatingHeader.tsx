@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ArrowRight, Box, Download, Menu, Settings, X } from "lucide-react";
 
 import { ThemeToggle } from "../ui/ToggleTheme";
+import { usePortfolioData } from "@/lib/portfolio-context";
 
 interface NavbarProps {
   activeSection: string;
@@ -19,17 +20,19 @@ export default function FloatingHeader({ activeSection }: NavbarProps) {
       ? "http://blogs.localhost:3000"
       : "https://blogs.kpmatlakala.co.za"
   );
+  const { settings } = usePortfolioData();
+  const headerCopy = settings.siteCopy.header;
   const pathname = usePathname();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLElement>(null);
 
-  const navLinks = [
-    { name: "About", href: "#about" },
-    { name: "Services", href: "#services" },
-    { name: "Experience", href: "#experience" },
-    { name: "Work & Writing", href: workAndWritingUrl },
-    { name: "Contact", href: "#contact" },
-  ];
+  const navLinks = headerCopy.navItems
+    .filter((item) => item.visible)
+    .map((item) => ({
+      name: item.label,
+      href:
+        item.href === "work-and-writing" ? workAndWritingUrl : item.href,
+    }));
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 20);
@@ -113,8 +116,8 @@ export default function FloatingHeader({ activeSection }: NavbarProps) {
             onClick={handleLogoClick}
             className="group flex items-center gap-2"
           >
-            <span className="logo-float metallic-text neon-glow font-audiowide text-3xl text-primary">
-              KPM
+              <span className="logo-float metallic-text neon-glow font-audiowide text-3xl text-primary">
+                {headerCopy.logoText}
             </span>
           </Link>
         </div>
@@ -181,7 +184,7 @@ export default function FloatingHeader({ activeSection }: NavbarProps) {
             >
               <div className="mb-3 flex items-center justify-between border-b border-border/20 px-6 py-4">
                 <h2 id="site-menu-title" className="text-base font-medium">
-                  Quick Access
+                  {headerCopy.menuHeading}
                 </h2>
                 <button
                   type="button"
@@ -195,16 +198,16 @@ export default function FloatingHeader({ activeSection }: NavbarProps) {
 
               <div className="grid grid-cols-3 gap-2 px-6 pt-4">
                 <div className="flex flex-col items-center gap-1 text-xs text-muted-foreground">
-                  Theme
+                  {headerCopy.themeLabel}
                   <ThemeToggle />
                 </div>
                 <div className="flex flex-col items-center gap-1 text-xs text-muted-foreground">
-                  3D
+                  {headerCopy.threeDLabel}
                   <Box className="h-4 w-4 opacity-50" />
                 </div>
                 <div className="flex flex-col items-center gap-1 text-xs text-muted-foreground">
                   <Link href="/settings" className="hover:underline">
-                    Settings
+                    {headerCopy.settingsLabel}
                   </Link>
                   <Settings className="h-4 w-4" />
                 </div>
@@ -215,7 +218,7 @@ export default function FloatingHeader({ activeSection }: NavbarProps) {
                 className="flex-1 space-y-1 overflow-y-auto px-6 py-4 lg:hidden"
               >
                 <p className="text-sm font-medium text-muted-foreground">
-                  Navigation
+                  {headerCopy.menuHeading}
                 </p>
                 {navLinks.map((link) => {
                   const isActive = activeSection === link.href.substring(1);
@@ -240,24 +243,24 @@ export default function FloatingHeader({ activeSection }: NavbarProps) {
               <div className="space-y-2 border-t border-border/20 px-6 py-4">
                 <a
                   className="flex w-full items-center justify-start rounded-md bg-secondary px-4 py-2 text-secondary-foreground hover:bg-accent"
-                  href="/KP-Matlakala-Resume.pdf"
+                  href={headerCopy.resumeHref}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
                   <Download className="mr-2 h-4 w-4" />
-                  Download Resume
+                  {headerCopy.resumeLabel}
                 </a>
                 <a
                   className="block w-full rounded-md px-4 py-2 hover:bg-accent"
-                  href="#"
+                  href={headerCopy.termsHref}
                 >
-                  Terms &amp; Conditions
+                  {headerCopy.termsLabel}
                 </a>
                 <a
                   className="block w-full rounded-md px-4 py-2 hover:bg-accent"
-                  href="#"
+                  href={headerCopy.feedbackHref}
                 >
-                  Feedback
+                  {headerCopy.feedbackLabel}
                 </a>
               </div>
             </aside>

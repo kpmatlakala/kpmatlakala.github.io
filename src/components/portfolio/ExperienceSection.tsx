@@ -2,26 +2,34 @@
 "use client";
 
 import React from "react";
-import { PORTFOLIO_DATA } from "@/lib/constants";
+import { usePortfolioData } from "@/lib/portfolio-context";
 
 export function ExperienceSection() {
+  const { experience, settings } = usePortfolioData();
+  const experienceCopy = settings.siteCopy.experience;
+  const visibleExperience = experience.filter((job) => job.visible !== false);
+
+  if (visibleExperience.length === 0) {
+    return null;
+  }
+
   return (
     <section id="experience" className="scroll-mt-0 py-10 md:py-24 px-6 bw-gradient-bg">
 
       <div className="container mx-auto max-w-4xl">
         <div className="text-center mb-16">
           <h2 className="text-4xl lg:text-5xl font-audiowide mb-6">
-            Professional Journey
+            {experienceCopy.heading}
           </h2>
           <p className="text-xl text-muted-foreground">
-            A timeline of growth, learning, and creative evolution
+            {experienceCopy.introduction}
           </p>
         </div>
 
         <div className="space-y-12 relative">
           <div className="absolute left-4 top-0 bottom-0 w-1 bg-border rounded-full"></div>
 
-          {PORTFOLIO_DATA.experience.map((job) => (
+          {visibleExperience.map((job) => (
             <div key={job.id} className="relative pl-12 md:pl-16">
               {/* Timeline dot */}
               <div className="absolute left-2 top-3 w-4 h-4 bg-primary border-4 border-background rounded-full shadow-sm z-10"></div>

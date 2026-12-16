@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { ArrowRight, Download, ChevronDown, Mail } from "lucide-react";
-import { PORTFOLIO_DATA } from "@/lib/constants";
+import { usePortfolioData } from "@/lib/portfolio-context";
 import { getSocialIcon } from "@/lib/utils";
 import Image from "next/image";
 
@@ -11,7 +11,11 @@ export function HeroSection() {
   const [scrollY, setScrollY] = useState(0);
   const [screenType, setScreenType] = useState("desktop");
 
-  const { profile } = PORTFOLIO_DATA;
+  const { profile, settings } = usePortfolioData();
+  const heroCopy = settings.siteCopy.hero;
+  const visibleSocialLinks = profile.socialLinks.filter(
+    (social) => social.visible !== false
+  );
 
   useEffect(() => {
     setIsLoaded(true);
@@ -99,9 +103,11 @@ export function HeroSection() {
       </div>
 
       {/* Floating badge */}
-      <div className="absolute -top-2 -right-2 w-16 h-16 bg-foreground text-primary-foreground rounded-full flex items-center justify-center font-bold text-xs">
-        Available
-      </div>
+      {heroCopy.availabilityBadgeVisible !== false && (
+        <div className="absolute -top-2 -right-2 w-16 h-16 bg-foreground text-primary-foreground rounded-full flex items-center justify-center font-bold text-xs">
+          {heroCopy.availabilityBadge}
+        </div>
+      )}
     </div>
   );
 
@@ -116,16 +122,17 @@ export function HeroSection() {
         >
           <div className="w-12 h-[1px] bg-muted-foreground"></div>
           <span className="text-sm tracking-wider font-montserrat">
-            2016 → 2024
+            {heroCopy.studyPeriod}
           </span>
         </div>
       </div>
 
       <h1 className="text-4xl lg:text-5xl xl:text-6xl font-audiowide tracking-tight leading-none">
-        Hello
+        {heroCopy.greeting}
       </h1>
       <h2 className="text-2xl lg:text-4xl xl:text-6xl font-semibold tracking-tight">
-        I&apos;m <span className="text-primary">{profile.name}</span>
+        {heroCopy.namePrefix}{" "}
+        <span className="text-primary">{profile.name}</span>
       </h2>
 
       <p className="text-lg text-muted-foreground max-w-lg leading-relaxed mx-auto">
@@ -136,17 +143,21 @@ export function HeroSection() {
         className={`flex flex-wrap gap-4 ${
           layout === "vertical" ? "justify-center" : ""
         }`}
-      >    
+      >
+        {heroCopy.downloadCvVisible !== false && (
+          <button className="group flex items-center gap-3 rounded-md border border-border px-6 py-3 transition-all duration-300 hover:bg-accent">
+            <Download className="h-5 w-5" />
+            <span className="font-medium">{heroCopy.downloadCvLabel}</span>
+          </button>
+        )}
 
-        <button className="group flex items-center gap-3 rounded-md border border-border px-6 py-3 transition-all duration-300 hover:bg-accent">
-          <Download className="h-5 w-5" />
-          <span className="font-medium">Download CV</span>
-        </button>
-
-        <div className="hidden sm:block h-6 w-[1px] bg-border"></div>
-
-        <div className="flex gap-4">
-          {profile.socialLinks.map((social, index) => {
+        {visibleSocialLinks.length > 0 && (
+          <>
+            {heroCopy.downloadCvVisible !== false && (
+              <div className="hidden h-6 w-[1px] bg-border sm:block"></div>
+            )}
+            <div className="flex gap-4">
+          {visibleSocialLinks.map((social, index) => {
             const Icon = getSocialIcon(social.platform);
             return (
               <button
@@ -159,12 +170,15 @@ export function HeroSection() {
               </button>
             );
           })}
-        </div>
-
+            </div>
+          </>
+        )}
       </div>
 
       <div className="text-sm text-muted-foreground text-center sm:text-left">
-          <p>Open for freelance & remote/onsite work</p>
+          {heroCopy.availabilityTextVisible !== false && (
+            <p>{heroCopy.availabilityText}</p>
+          )}
           <p className="text-foreground font-medium inline-flex items-center justify-center gap-1">
             <a
               href={`mailto:${profile.email}`}
@@ -227,17 +241,17 @@ export function HeroSection() {
                     <div className="flex items-center gap-4 text-muted-foreground">
                       <div className="w-12 h-[1px] bg-muted-foreground"></div>
                       <span className="text-sm tracking-wider font-montserrat">
-                        2016 → 2024
+                        {heroCopy.studyPeriod}
                       </span>
                     </div>
                   </div>
 
                   <h1 className="text-4xl lg:text-5xl font-audiowide tracking-tight leading-none mt-4">
-                    Hello
+                    {heroCopy.greeting}
                   </h1>
 
                   <h2 className="text-2xl lg:text-3xl font-semibold tracking-tight mt-2">
-                    I&apos;m{" "}
+                    {heroCopy.namePrefix}{" "}
                     <span className="text-primary">{profile.name}</span>
                   </h2>
 
@@ -255,20 +269,29 @@ export function HeroSection() {
               {/* Rest of the content below */}
               <div className="mt-8">
                 <div className="flex flex-wrap gap-4 mt-6">
-                  <button className="group flex items-center gap-3 bg-foreground text-primary-foreground px-6 py-3 hover:bg-muted-foreground transition-all duration-300 rounded-md">
-                    <span className="font-medium">View My Work</span>
-                    <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
-                  </button>
+                  {heroCopy.viewMyWorkVisible !== false && (
+                    <button className="group flex items-center gap-3 bg-foreground text-primary-foreground px-6 py-3 hover:bg-muted-foreground transition-all duration-300 rounded-md">
+                      <span className="font-medium">
+                        {heroCopy.viewMyWorkLabel}
+                      </span>
+                      <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                    </button>
+                  )}
 
-                  <button className="group flex items-center gap-3 border border-border px-6 py-3 hover:bg-accent transition-all duration-300 rounded-md">
-                    <Download className="h-5 w-5" />
-                    <span className="font-medium">Download CV</span>
-                  </button>
+                  {heroCopy.downloadCvVisible !== false && (
+                    <button className="group flex items-center gap-3 border border-border px-6 py-3 hover:bg-accent transition-all duration-300 rounded-md">
+                      <Download className="h-5 w-5" />
+                      <span className="font-medium">
+                        {heroCopy.downloadCvLabel}
+                      </span>
+                    </button>
+                  )}
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-center gap-6 pt-8">
-                  <div className="flex gap-4">
-                    {profile.socialLinks.map((social, index) => {
+                  {visibleSocialLinks.length > 0 && (
+                    <div className="flex gap-4">
+                    {visibleSocialLinks.map((social, index) => {
                       const Icon = getSocialIcon(social.platform);
                       return (
                         <button
@@ -280,10 +303,16 @@ export function HeroSection() {
                         </button>
                       );
                     })}
-                  </div>
-                  <div className="hidden sm:block h-6 w-[1px] bg-border"></div>
+                    </div>
+                  )}
+                  {visibleSocialLinks.length > 0 &&
+                    heroCopy.availabilityTextVisible !== false && (
+                    <div className="hidden h-6 w-[1px] bg-border sm:block"></div>
+                  )}
                   <div className="text-sm text-muted-foreground text-center sm:text-left">
-                    <p>Open for freelance & remote/onsite work</p>
+                    {heroCopy.availabilityTextVisible !== false && (
+                      <p>{heroCopy.availabilityText}</p>
+                    )}
                     <p className="text-foreground font-medium">
                       {profile.email}
                     </p>
