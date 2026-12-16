@@ -5,11 +5,23 @@ import Head from "next/head";
 import Link from "next/link";
 import { ArrowLeft, BookOpen, FolderKanban } from "lucide-react";
 
-import { PORTFOLIO_DATA } from "@/lib/constants";
 import { ProjectCard } from "@/components/ui/ProjectCard";
 import IframeProjectCard from "@/components/ui/IFrameProjectCard";
+import { usePortfolioData } from "@/lib/portfolio-context";
+import type { GetServerSideProps } from "next";
+import type { Article } from "@/lib/articles";
+import type { PortfolioData } from "@/lib/portfolio-data";
 
-export default function WorkAndWritingPage() {
+interface WorkAndWritingPageProps {
+  portfolioData: PortfolioData;
+  articles: Article[];
+}
+
+export default function WorkAndWritingPage({
+  articles,
+}: WorkAndWritingPageProps) {
+  const portfolioData = usePortfolioData();
+  const pageCopy = portfolioData.settings.siteCopy.workAndWriting;
   const [mainPortfolioUrl, setMainPortfolioUrl] = useState(
     process.env.NODE_ENV === "development"
       ? "http://localhost:3000"
@@ -28,7 +40,10 @@ export default function WorkAndWritingPage() {
     }
   }, []);
 
-  const sortedProjects = [...PORTFOLIO_DATA.projects].sort((a, b) => {
+  const visibleProjects = portfolioData.projects.filter(
+    (project) => project.visible !== false
+  );
+  const sortedProjects = [...visibleProjects].sort((a, b) => {
     if (a.featured && !b.featured) return -1;
     if (!a.featured && b.featured) return 1;
     return parseInt(b.year) - parseInt(a.year);
@@ -41,11 +56,8 @@ export default function WorkAndWritingPage() {
   return (
     <>
       <Head>
-        <title>Work &amp; Writing | Kabelo P. Matlakala</title>
-        <meta
-          name="description"
-          content="Projects and writing by Kabelo P. Matlakala."
-        />
+        <title>{pageCopy.eyebrow} | {portfolioData.profile.name}</title>
+        <meta name="description" content={pageCopy.metaDescription} />
       </Head>
 
       <main className="min-h-screen bg-background text-foreground">
@@ -54,32 +66,35 @@ export default function WorkAndWritingPage() {
             <Link
               href={mainPortfolioUrl}
               className="font-audiowide text-2xl text-primary"
-              aria-label="Go to the main portfolio"
+              aria-label={`Go to ${pageCopy.portfolioNavLabel}`}
             >
-              KPM
+              {portfolioData.settings.siteCopy.header.logoText}
             </Link>
             <nav
-              aria-label="Work and writing navigation"
+              aria-label={pageCopy.eyebrow}
               className="flex items-center gap-4 text-sm"
             >
-              <a
-                href="#projects"
-                className="hidden hover:text-primary sm:inline"
-              >
-                Projects
-              </a>
+              {portfolioData.settings.projectLocations.blogs &&
+                visibleProjects.length > 0 && (
+                <a
+                  href="#projects"
+                  className="hidden hover:text-primary sm:inline"
+                >
+                  {pageCopy.projectsNavLabel}
+                </a>
+              )}
               <a
                 href="#articles"
                 className="hidden hover:text-primary sm:inline"
               >
-                Articles
+                {pageCopy.articlesNavLabel}
               </a>
               <Link
                 href={mainPortfolioUrl}
                 className="flex items-center gap-2 rounded-md border border-border px-3 py-2 hover:bg-accent"
               >
                 <ArrowLeft className="h-4 w-4" />
-                Portfolio
+                {pageCopy.portfolioNavLabel}
               </Link>
             </nav>
           </div>
@@ -89,48 +104,81 @@ export default function WorkAndWritingPage() {
           <div className="container mx-auto max-w-7xl">
             <div className="mb-14 max-w-3xl">
               <p className="mb-3 text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
-                Work &amp; Writing
+                {pageCopy.eyebrow}
               </p>
               <h1 className="font-audiowide text-4xl leading-tight md:text-6xl">
-                Projects and ideas, in one place.
+                {pageCopy.heading}
               </h1>
               <p className="mt-6 text-lg leading-relaxed text-muted-foreground">
-                Explore selected builds and read technical notes, project
-                lessons, and reflections as articles are published.
+                {pageCopy.introduction}
               </p>
             </div>
 
-            <section id="projects" className="scroll-mt-24">
-              <div className="mb-8 flex items-center gap-3">
-                <FolderKanban className="h-6 w-6" />
-                <h2 className="text-3xl font-bold">Projects</h2>
-              </div>
-
-              {iframeProject && (
-                <div className="mb-8">
-                  <IframeProjectCard project={iframeProject} />
+            {portfolioData.settings.projectLocations.blogs &&
+              visibleProjects.length > 0 && (
+              <section id="projects" className="scroll-mt-24">
+                <div className="mb-8 flex items-center gap-3">
+                  <FolderKanban className="h-6 w-6" />
+                  <h2 className="text-3xl font-bold">
+                    {pageCopy.projectsHeading}
+                  </h2>
                 </div>
-              )}
 
-              <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-                {regularProjects.map((project) => (
-                  <ProjectCard key={project.id} project={project} />
-                ))}
-              </div>
-            </section>
+                {iframeProject && (
+                  <div className="mb-8">
+                    <IframeProjectCard project={iframeProject} />
+                  </div>
+                )}
+
+                <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+                  {regularProjects.map((project) => (
+                    <ProjectCard key={project.id} project={project} />
+                  ))}
+                </div>
+              </section>
+            )}
 
             <section id="articles" className="scroll-mt-24 pt-16 md:pt-24">
               <div className="mb-8 flex items-center gap-3">
                 <BookOpen className="h-6 w-6" />
-                <h2 className="text-3xl font-bold">Articles</h2>
+                <h2 className="text-3xl font-bold">
+                  {pageCopy.articlesHeading}
+                </h2>
               </div>
 
-              <div className="rounded-xl border border-border bg-card px-6 py-10 text-center">
-                <p className="text-xl font-medium">Writing is coming soon</p>
-                <p className="mt-2 text-muted-foreground">
-                  Technical articles and project notes will appear here.
-                </p>
-              </div>
+              {articles.length > 0 ? (
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  {articles.map((article) => (
+                    <article
+                      key={article.id}
+                      className="rounded-xl border border-border bg-card p-6"
+                    >
+                      <p className="mb-2 text-sm text-muted-foreground">
+                        {article.publishedAt?.slice(0, 10) ?? ""}
+                      </p>
+                      <h3 className="text-xl font-semibold">{article.title}</h3>
+                      <p className="mt-3 text-muted-foreground">
+                        {article.excerpt}
+                      </p>
+                      <Link
+                        href={`/articles/${article.slug}`}
+                        className="mt-5 inline-block font-medium hover:underline"
+                      >
+                        {pageCopy.readArticleLabel}
+                      </Link>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <div className="rounded-xl border border-border bg-card px-6 py-10 text-center">
+                  <p className="text-xl font-medium">
+                    {pageCopy.emptyArticlesHeading}
+                  </p>
+                  <p className="mt-2 text-muted-foreground">
+                    {pageCopy.emptyArticlesBody}
+                  </p>
+                </div>
+              )}
             </section>
           </div>
         </section>
@@ -138,3 +186,17 @@ export default function WorkAndWritingPage() {
     </>
   );
 }
+
+export const getServerSideProps: GetServerSideProps<
+  WorkAndWritingPageProps
+> = async () => {
+  const { getPortfolioData, getPublishedArticles } = await import(
+    "@/lib/content-store"
+  );
+  const [portfolioData, articles] = await Promise.all([
+    getPortfolioData(),
+    getPublishedArticles(),
+  ]);
+
+  return { props: { portfolioData, articles } };
+};
