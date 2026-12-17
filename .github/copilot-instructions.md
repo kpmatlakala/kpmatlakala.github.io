@@ -1,0 +1,16 @@
+# Copilot guidance
+
+Follow the shared repository instructions in [`AGENTS.md`](../AGENTS.md).
+Before editing, inspect the relevant code and Git status, then consult
+[`docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md),
+[`docs/COLLABORATION.md`](../docs/COLLABORATION.md), and
+[`docs/CONTENT_WORKFLOW.md`](../docs/CONTENT_WORKFLOW.md) when relevant.
+
+Use the existing patterns and keep changes focused. Do not assume hidden content
+is private, and do not commit secrets, private Drive documents, historical CVs,
+or `.local-data/`. Do not force-push, merge, promote, or deploy without the
+maintainer's explicit authorization.
+
+Run and report the applicable checks accurately. In handovers, summarize the
+branch, changed files, verification results, and remaining risks or work as
+described in `AGENTS.md`.
