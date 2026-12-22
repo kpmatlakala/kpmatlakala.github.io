@@ -56,9 +56,10 @@ configured appropriately.
   content is read or saved at `/api/admin/site-content`; article list/create
   and delete use `/api/admin/articles` and `/api/admin/articles/[id]`.
 
-The passcode setup and local JSON store are documented as local-development
-facilities in `README.md`; they are not a general production security or
-persistence guarantee.
+The passcode is read from the server-side `ADMIN_PASSCODE` environment
+variable. It remains a single shared credential rather than a general
+production identity system. Database connectivity is not an authentication
+mechanism; admin APIs continue to require a NextAuth session.
 
 ## Content model, validation, and storage
 
@@ -68,14 +69,27 @@ persistence guarantee.
   constant. `src/lib/portfolio-validation.ts` validates submitted/stored
   portfolio documents with Zod; schemas use passthrough behavior for supported
   objects.
-- `src/lib/content-store.ts` reads optional `.local-data/portfolio.json` and
-  merges supported settings with committed defaults. If that file does not
-  exist, the committed defaults are used. Invalid stored portfolio data throws
-  rather than silently falling back.
-- Articles are read from `.local-data/articles.json`; if absent, the store
-  returns an empty list. Admin changes write files under `.local-data/`, which
-  `.gitignore` excludes. The article write queue serializes writes in one
-  process; it is not a cross-process locking mechanism.
+- `src/lib/database.ts` lazily creates and caches a Prisma Client using
+  `@prisma/adapter-neon` and the server-only pooled `DATABASE_URL`.
+- `src/lib/content-store.ts` stores the portfolio document as JSONB in
+  `portfolio_site_content` and merges it with committed defaults through
+  Prisma. If no portfolio row exists, `PORTFOLIO_DATA` is used. Invalid stored
+  portfolio data throws rather than silently falling back.
+- Articles are stored in `portfolio_articles`; the database enforces unique
+  slugs and public listing/slug lookups filter for `published` status.
+- `prisma/schema.prisma` maps the existing PostgreSQL tables. Committed SQL
+  migrations in `prisma/migrations/` manage future schema changes; the app
+  never creates or alters tables on a content request. The initial baseline
+  records the existing schema, including the table CHECK constraints Prisma
+  does not model.
+- Runtime queries use pooled `DATABASE_URL`; Prisma migrations use direct
+  `DATABASE_URL_UNPOOLED`. The direct hostname must not contain `-pooler`.
+- Admin authentication remains the existing NextAuth credentials/passcode
+  flow. There are no users, credentials, or sessions stored in the database;
+  Neon Auth is not enabled.
+- `.local-data/` is not used by the current Prisma-backed application.
+  Existing JSON files are not imported automatically and must be reviewed
+  before any deliberate migration.
 - Article create/update input in `src/pages/api/admin/articles/index.ts` is
   validated with Zod. Public listing and slug lookup filter for `published`
   status.
@@ -87,20 +101,52 @@ or a way to keep data private. Never place private content in the portfolio
 document.
 
 The individual article route receives article props but not portfolio props,
-so `_app.tsx` supplies the committed defaults to its portfolio context. Local
-portfolio overrides are not automatically used for that route. Articles
-currently have no committed-default data source: local admin edits are not
-versioned, and a fresh checkout without `.local-data/articles.json` has no
-articles.
+so `_app.tsx` supplies the committed defaults to its portfolio context. Saved
+portfolio overrides are not automatically used for that route. Articles have
+no committed-default data source: admin edits are stored in the linked Neon
+branch rather than Git, and a fresh database branch starts without articles.
+
+## CMS and visual-builder capability boundary
+
+The admin portal is an early CMS, not a fully self-managed site builder:
+
+- `src/components/admin/PortfolioContentEditor.tsx` edits portfolio values
+  represented by the existing content document. The website section manager
+  supports ordering, showing/hiding, adding/removing supported sections, and
+  creating custom heading-and-text sections.
+- The editor can configure the fields in `settings.siteCopy.header` and
+  `settings.siteCopy.footer`. On the public homepage, `src/pages/index.tsx`
+  renders the single `FloatingHeader` implementation from
+  `src/components/Header/FloatingHeader.tsx`; `src/components/Footer.tsx`
+  renders the footer. There is no reusable header or footer template catalogue
+  or admin template selector.
+- The theme toggle in `src/components/ui/ToggleTheme.tsx` cycles through light,
+  dark, and system modes. `src/components/ui/ThemeProvider.tsx` saves that
+  visitor's choice in browser `localStorage` under `ui-theme`; it is not an
+  admin-managed site theme saved in the portfolio document.
+- Website content is edited in admin state and explicitly saved through
+  `/api/admin/site-content`. There is no isolated visual builder preview or
+  draft design configuration separate from the current content document.
+- The article editor supports drafts and publishing, but a public view link is
+  offered only for published articles. There is no draft preview mode.
+
+These are observations of the current code, not constraints on the product
+vision. Proposed template selection, design previews, and other visual-builder
+capabilities are described in [docs/PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md).
 
 ## Deployment assumptions and limitations
 
-The README explicitly describes `.local-data/` as a local-development store
-that may be lost or unavailable on ephemeral or read-only hosting. The
-repository has no checked-in deployment manifest or deployment workflow.
-Hosting the admin editor requires deliberate decisions about persistent,
-concurrent storage, production secrets, host/subdomain routing, and the
-NextAuth URL; do not infer these from the domains in source code.
+The repository has no checked-in deployment manifest or deployment workflow.
+Hosting the admin editor requires deliberate configuration of Neon connection
+strings, production secrets, host/subdomain routing, and the NextAuth URL; do
+not infer these from the domains in source code. Existing `.local-data/`
+content is not imported automatically and needs a deliberate, reviewed
+migration if it must be retained.
+
+The database schema and migration workflow are documented in
+[`database/README.md`](../database/README.md). The reference
+`database/schema.sql` is for an empty database only; use Prisma migrations for
+existing environments.
 
 When changing routes, auth, schemas, content shape, or storage, inspect all
 related pages and API callers and update the applicable docs. Treat limitations

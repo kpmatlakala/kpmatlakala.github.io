@@ -1,5 +1,10 @@
 # Admin Editor Guide
 
+This guide describes current behavior, not all planned CMS or visual-builder
+capabilities. Admin saves are stored in the linked Neon database and are not
+automatically synchronized to GitHub. See
+[docs/PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md) for proposed future work.
+
 ## Website section layout
 
 The Website section layout panel controls the main portfolio homepage:
@@ -19,6 +24,10 @@ The Website section layout panel controls the main portfolio homepage:
 Supported top-level sections are Hero, About, Skills, Education, Projects,
 Services, Experience, Testimonials, Contact, and Footer.
 
+The built-in sections are a fixed catalogue in the application. You can choose
+which supported sections appear and arrange them, but cannot select alternate
+visual templates for them.
+
 ## Content sections
 
 Each content card opens in a full-screen editor with grouped section navigation.
@@ -30,6 +39,16 @@ Inside an editor:
 - Repeatable cards support promote, demote, duplicate, hide, and delete.
 - Hidden repeatable items remain stored and can be made visible again.
 - Nested string lists can be reordered and edited.
+
+The **Header & navigation** editor changes the existing logo text, links, and
+menu labels. The **Footer** editor changes its message and copyright text.
+Neither screen selects a reusable header or footer template. The public site
+currently has one `FloatingHeader` for the homepage and one footer component.
+
+The site theme toggle is a visitor preference (light, dark, or system) saved in
+that browser's local storage; it is not a site-wide design setting managed by
+this editor. There is no separate visual preview/draft mode for design
+changes.
 
 ## Saving
 
@@ -44,12 +63,22 @@ After a successful save:
 - The unsaved indicator clears.
 - A success notification is shown.
 - The save time is displayed.
+- The portfolio record in the linked Neon branch is updated. This does not
+  update committed defaults or automatically reach GitHub.
 
 ## Article editing
 
 Use search and status filters to find an article quickly. Editing an article
-loads it into the article form. Published articles remain available from the
-public work-and-writing subdomain.
+loads it into the article form. You can create, edit, save as a draft, publish,
+or delete an article. Published articles are returned by the public
+Work & Writing listing and can be opened from the admin's public view link.
+Drafts are excluded from public listing and article routes and have no preview
+link or draft preview mode. Article bodies are plain text rendered as
+paragraphs.
+
+Article data is saved in the `portfolio_articles` table, separate from
+committed portfolio defaults. A database article save is not automatically
+synchronized to GitHub.
 
 ## Quality checks
 

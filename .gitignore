@@ -17,6 +17,7 @@
 /.next/
 /out/
 /.local-data/
+/src/generated/prisma/
 
 # production
 /build
@@ -41,3 +42,4 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+.neon

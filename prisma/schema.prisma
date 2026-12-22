@@ -1,0 +1,30 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model PortfolioSiteContent {
+  id        Int    @id
+  content   Json   @db.JsonB
+  updatedAt String @map("updated_at") @db.Text
+
+  @@map("portfolio_site_content")
+}
+
+model PortfolioArticle {
+  id          String  @id @db.Text
+  slug        String  @unique @db.Text
+  title       String  @db.Text
+  excerpt     String  @db.Text
+  body        String  @db.Text
+  status      String  @db.Text
+  createdAt   String  @map("created_at") @db.Text
+  updatedAt   String  @map("updated_at") @db.Text
+  publishedAt String? @map("published_at") @db.Text
+
+  @@map("portfolio_articles")
+}

@@ -1,54 +1,26 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import path from "node:path";
-
 import { PORTFOLIO_DATA } from "@/lib/constants";
-import type { Article, ArticleStatus } from "@/lib/articles";
+import type { Article } from "@/lib/articles";
+import type { Prisma } from "@/generated/prisma/client";
+import { getDatabase } from "@/lib/database";
 import type { PortfolioData } from "@/lib/portfolio-data";
 import { isPortfolioData } from "@/lib/portfolio-validation";
 
-const dataDirectory = path.join(process.cwd(), ".local-data");
-const portfolioFile = path.join(dataDirectory, "portfolio.json");
-const articlesFile = path.join(dataDirectory, "articles.json");
-let articleWrites = Promise.resolve();
+type ArticleInput = Pick<
+  Article,
+  "id" | "slug" | "title" | "excerpt" | "body" | "status"
+>;
 
-async function readJsonFile<T>(filePath: string, fallback: T): Promise<T> {
-  try {
-    return JSON.parse(await readFile(filePath, "utf8")) as T;
-  } catch (error) {
-    if (
-      error !== null &&
-      typeof error === "object" &&
-      "code" in error &&
-      error.code === "ENOENT"
-    ) {
-      return fallback;
-    }
-    throw error;
-  }
-}
-
-async function writeJsonFile(filePath: string, value: unknown) {
-  await mkdir(dataDirectory, { recursive: true });
-  const temporaryFile = `${filePath}.${randomUUID()}.tmp`;
-
-  try {
-    await writeFile(temporaryFile, `${JSON.stringify(value, null, 2)}\n`, "utf8");
-    await rename(temporaryFile, filePath);
-  } catch (error) {
-    await rm(temporaryFile, { force: true });
-    throw error;
-  }
-}
-
-function withArticleWrite<T>(operation: () => Promise<T>): Promise<T> {
-  const result = articleWrites.then(operation);
-  articleWrites = result.then(
-    () => undefined,
-    () => undefined
-  );
-  return result;
-}
+type ArticleRow = {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  body: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+  publishedAt: string | null;
+};
 
 function sortByUpdatedAt(articles: Article[]) {
   return articles.sort(
@@ -103,8 +75,39 @@ function addContentDefaults(content: PortfolioData): PortfolioData {
   };
 }
 
+function mapArticle(row: ArticleRow): Article {
+  if (row.status !== "draft" && row.status !== "published") {
+    throw new Error("Stored article has an invalid shape");
+  }
+
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    excerpt: row.excerpt,
+    body: row.body,
+    status: row.status,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    publishedAt: row.publishedAt,
+  };
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "P2002";
+}
+
 export async function getPortfolioData(): Promise<PortfolioData> {
-  const content = await readJsonFile<unknown>(portfolioFile, PORTFOLIO_DATA);
+  const portfolio = await getDatabase().portfolioSiteContent.findUnique({
+    where: { id: 1 },
+  });
+  let content: unknown = PORTFOLIO_DATA;
+  if (portfolio) {
+    content = portfolio.content;
+  }
   if (!isPortfolioData(content)) {
     throw new Error("Stored portfolio content has an invalid shape");
   }
@@ -113,80 +116,87 @@ export async function getPortfolioData(): Promise<PortfolioData> {
 
 export async function savePortfolioData(content: PortfolioData) {
   const normalizedContent = addContentDefaults(content);
-  await writeJsonFile(portfolioFile, normalizedContent);
+  const serializedContent: Prisma.InputJsonValue = JSON.parse(
+    JSON.stringify(normalizedContent)
+  );
+  const updatedAt = new Date().toISOString();
+  await getDatabase().portfolioSiteContent.upsert({
+    where: { id: 1 },
+    create: { id: 1, content: serializedContent, updatedAt },
+    update: { content: serializedContent, updatedAt },
+  });
   return normalizedContent;
 }
 
 export async function getPublishedArticles(): Promise<Article[]> {
-  const articles = await readJsonFile<Article[]>(articlesFile, []);
-  return articles
-    .filter((article) => article.status === "published")
-    .sort(
-      (first, second) =>
-        new Date(second.publishedAt ?? 0).getTime() -
-        new Date(first.publishedAt ?? 0).getTime()
-    );
+  const rows = await getDatabase().portfolioArticle.findMany({
+    where: { status: "published" },
+    orderBy: { publishedAt: "desc" },
+  });
+  return rows.map(mapArticle);
 }
 
 export async function getArticleBySlug(slug: string): Promise<Article | null> {
-  const articles = await readJsonFile<Article[]>(articlesFile, []);
-  return (
-    articles.find(
-      (article) => article.slug === slug && article.status === "published"
-    ) ?? null
-  );
+  const row = await getDatabase().portfolioArticle.findFirst({
+    where: { slug, status: "published" },
+  });
+  return row ? mapArticle(row) : null;
 }
 
 export async function getAllArticles(): Promise<Article[]> {
-  return sortByUpdatedAt(await readJsonFile<Article[]>(articlesFile, []));
+  const rows = await getDatabase().portfolioArticle.findMany({
+    orderBy: { updatedAt: "desc" },
+  });
+  return sortByUpdatedAt(rows.map(mapArticle));
 }
 
-export function saveArticle(article: {
-  id: string;
-  slug: string;
-  title: string;
-  excerpt: string;
-  body: string;
-  status: ArticleStatus;
-}): Promise<boolean> {
-  return withArticleWrite(async () => {
-    const articles = await readJsonFile<Article[]>(articlesFile, []);
-    if (
-      articles.some(
-        (existing) =>
-          existing.slug === article.slug && existing.id !== article.id
-      )
-    ) {
+export async function saveArticle(article: ArticleInput): Promise<boolean> {
+  const prisma = getDatabase();
+  const existing = await prisma.portfolioArticle.findUnique({
+    where: { id: article.id },
+  });
+  const slugOwner = await prisma.portfolioArticle.findUnique({
+    where: { slug: article.slug },
+  });
+  if (slugOwner && slugOwner.id !== article.id) {
+    return false;
+  }
+
+  const now = new Date().toISOString();
+  const savedArticle = {
+    ...article,
+    createdAt: existing?.createdAt ?? now,
+    updatedAt: now,
+    publishedAt:
+      article.status === "published"
+        ? existing?.publishedAt ?? now
+        : null,
+  };
+
+  try {
+    await prisma.portfolioArticle.upsert({
+      where: { id: article.id },
+      create: savedArticle,
+      update: {
+        slug: savedArticle.slug,
+        title: savedArticle.title,
+        excerpt: savedArticle.excerpt,
+        body: savedArticle.body,
+        status: savedArticle.status,
+        updatedAt: savedArticle.updatedAt,
+        publishedAt: savedArticle.publishedAt,
+      },
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) {
       return false;
     }
+    throw error;
+  }
 
-    const existing = articles.find((entry) => entry.id === article.id);
-    const now = new Date().toISOString();
-    const savedArticle: Article = {
-      ...article,
-      createdAt: existing?.createdAt ?? now,
-      updatedAt: now,
-      publishedAt:
-        article.status === "published"
-          ? existing?.publishedAt ?? now
-          : null,
-    };
-    const updatedArticles = [
-      savedArticle,
-      ...articles.filter((entry) => entry.id !== article.id),
-    ];
-
-    await writeJsonFile(articlesFile, updatedArticles);
-    return true;
-  });
+  return true;
 }
 
-export function deleteArticle(id: string): Promise<void> {
-  return withArticleWrite(async () => {
-    const articles = await readJsonFile<Article[]>(articlesFile, []);
-    await writeJsonFile(
-      articlesFile,
-      articles.filter((article) => article.id !== id)
-    );
-  });
+export async function deleteArticle(id: string): Promise<void> {
+  await getDatabase().portfolioArticle.deleteMany({ where: { id } });
 }
