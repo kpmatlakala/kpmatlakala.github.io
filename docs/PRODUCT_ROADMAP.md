@@ -24,15 +24,19 @@ Implemented today:
 - Create, edit, search/filter, save as draft, publish, and delete articles.
 - Render published articles on the public Work & Writing experience.
 - Toggle visitor light/dark/system preference in browser `localStorage`.
+- Select Floating or Standard homepage headers and save the selection in the
+  portfolio document.
 
 Not implemented today:
 
-- Reusable header or footer template catalogues and selectors.
+- Reusable footer template catalogue and selector.
 - Site-wide, admin-managed visual theme selection and saved design settings.
 - A visual preview/draft configuration flow.
 - Draft article previews.
 - Automatic synchronization of local edits to GitHub or another checkout.
-- Automatic import of legacy `.local-data/` JSON files into Neon.
+- Automatic synchronization or import of local JSON into Neon. A guarded
+  one-time portfolio import command exists, but articles and automatic sync
+  remain unsupported.
 
 For code-level detail and limitations, see
 [docs/ARCHITECTURE.md](ARCHITECTURE.md),
@@ -51,22 +55,12 @@ implementation of the remaining roadmap.
 
 ### Phase 2 — Header template catalogue and selector
 
-**Status: Proposed; recommended first implementation task.**
+**Status: Implemented.**
 
-Create a small, deliberately scoped catalogue of reusable header layouts and
-an admin selector. Persist the selected template identifier in the existing
-portfolio settings document through the authenticated site-content API and
-Prisma-backed Neon store. The public homepage should render the
-selected supported template and retain current navigation/branding settings
-where compatible. Missing or unknown selections should have a defined,
-validated default rather than breaking rendering.
-
-Keep the first implementation focused on header template selection and
-persistence through the existing database-backed content API. Do not include
-footer templates, Drive integration, or an assumed full visual editor in that
-task. The proposal requires a separate implementation task with tests for
-default selection,
-persisted selection, and invalid/legacy settings.
+Floating preserves the existing fixed header. Standard uses the same branding,
+navigation and menu in normal page flow. The selection is saved through the
+existing portfolio settings API. Missing or unknown stored selections default
+to Floating. Unsupported submitted selections are rejected.
 
 ### Phase 3 — Footer template selector
 
@@ -99,25 +93,23 @@ only published articles have a public view link and public route.
 
 ### Phase 6 — Importing existing local content
 
-**Status: Deferred; database storage is already implemented.**
+**Status: Portfolio import utility implemented; live import remains an
+operator action after target verification.**
 
-The application currently stores editable content in Neon through Prisma.
-Existing `.local-data/portfolio.json` or `.local-data/articles.json` files are
-not imported automatically. Before importing any such files, review and approve
-their content, map portfolio settings and custom sections, preserve article
-fields and draft/published states, and use a deliberate migration procedure.
-See [database/README.md](../database/README.md) for the current schema and
+The application stores editable content in PostgreSQL through Prisma. The
+guarded `portfolio:import` command validates `.local-data/portfolio.json` and
+refuses to overwrite an existing portfolio record; it does not import article
+JSON. Verify the database branch and review the source before running it. See
+[database/README.md](../database/README.md) for the current schema and
 migration rules.
 
 ## Decisions requiring maintainer input
 
 Resolve these with the maintainer before the corresponding implementation:
 
-- Which header layouts belong in the first catalogue, and what visual
-  references or design constraints should each follow?
-- Should template selection preserve the current navigation and branding
-  fields unchanged, and what should happen when a field is unsupported by a
-  chosen layout?
+- The initial Standard and Floating layouts share the current design and
+  navigation. Confirm any layout-specific accessibility and mobile details
+  during implementation.
 - Which footer layouts and independently configurable fields are desired?
 - Which theme options are supported site design settings versus visitor-local
   preferences?
@@ -129,15 +121,11 @@ Resolve these with the maintainer before the corresponding implementation:
 - Should legacy `.local-data/` files be imported, and which content has been
   reviewed and approved for that migration?
 
-## First implementation task proposal
+## Next implementation task proposal
 
-Create a separate task for **header template selection with Neon persistence**.
-The task should inspect the current admin content editor, portfolio validation,
-`settings.siteCopy.header`, the `FloatingHeader` rendering path, and the
-Prisma-backed content store. It should define a minimal template catalogue and
-a default, add an authenticated admin selector, validate/persist the selected
-identifier in the existing Neon portfolio document, and render the chosen
-template without changing current content or unrelated theme/storage behavior.
-Include focused tests for default, saved, and invalid/legacy selection
-behavior. Keep the work on its own task branch and do not add footer selection,
-database schema changes, Drive integration, or deployment changes.
+Create a separate task for **footer template selection**. Inspect the current
+footer, its copy settings, the editor, validation, and the Prisma-backed
+content store. Agree on the initial footer layouts before implementing them.
+Reuse the portfolio settings document where appropriate and add tests for
+defaults, saved selections, and invalid or legacy settings. Keep this work
+separate from theme settings and visual previews.

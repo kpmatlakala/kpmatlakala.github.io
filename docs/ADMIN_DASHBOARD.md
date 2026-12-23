@@ -21,6 +21,7 @@ Website content is managed through the guided editor:
 - Reorder, show, hide, add, edit, duplicate, or remove supported content.
 - Manage homepage section layout separately from individual field content.
 - Edit profile, header/navigation copy and links, page copy, and footer copy.
+- Select the Floating or Standard homepage header under Header & navigation.
   Profile, Header & navigation, Projects & writing page, and Project placement
   are site-wide settings rather than reorderable homepage blocks.
 - Create custom text sections alongside the built-in homepage templates.
@@ -47,8 +48,9 @@ The articles workspace provides:
 ## Data behavior
 
 Website edits update local React state and the raw JSON document first. Saving
-sends a `PUT` request to `/api/admin/site-content`. The API validates the
-document and uses Prisma to upsert it into the `portfolio_site_content` table.
+sends a `PUT` request with the document and its version to
+`/api/admin/site-content`. The API validates the document and updates
+`portfolio_site_content` only if the version still matches.
 
 Article operations continue to use the existing `/api/admin/articles` routes
 and store records in `portfolio_articles` through Prisma. Neon enforces unique
@@ -56,7 +58,6 @@ slugs across concurrent app instances.
 
 ## Not currently implemented
 
-- Reusable header template catalogue or header template selector.
 - Reusable footer template catalogue or footer template selector.
 - Admin-managed saved site theme configuration. The visitor theme toggle stores
   light/dark/system preference in that browser's `localStorage`.
@@ -64,28 +65,35 @@ slugs across concurrent app instances.
 - Preview for unpublished/draft articles.
 - Automatic synchronization of local edits to GitHub.
 
-The header and footer copy fields configure text/navigation data consumed by
-the existing page components; that is not template selection. Section
+The header template selection shares the existing copy and navigation fields.
+Footer copy is editable without a footer template selector. Section
 visibility is presentational only and does not protect data included in public
 page props.
 
 ## Planned product direction
 
 The CMS and visual site builder are intended to grow in phases. Header template
-selection with Neon persistence is the next proposed implementation task, not
-part of the current dashboard. See [docs/PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md)
+selection is implemented using the existing portfolio settings document. Footer
+template selection is the next proposed task. See [docs/PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md)
 for the phased plan and decisions still needing maintainer input.
 
 ## Authentication
 
-Admin access uses the existing NextAuth credentials provider and session
-cookie. The passcode login page does not change authentication behavior or
-add a separate session system.
+For local development, open `http://admin.localhost:3000/`. Sign-in takes
+place at `http://auth.localhost:3000/login`, after which the browser returns to
+the admin dashboard. See [the routing guide](ARCHITECTURE.md#canonical-local-admin-routes)
+for the legacy route and production configuration.
+
+The sign-in form submits to the admin host, which verifies the passcode and
+issues a NextAuth session cookie. Attempts are throttled using shared database
+counters. See [the database guide](../database/README.md) for limits and
+trusted-proxy configuration.
 
 ## Public visibility
 
 Repeatable content and section layout use `visible` or visibility settings.
 Hidden content remains in the database for reversible restoration. The public
 site filters hidden items during rendering, but hidden content is not private.
-The full portfolio content is supplied in server page props. Never store
-private information in the portfolio document.
+Public page props exclude hidden records and unknown fields. Authenticated
+admins receive the full content document. Committed defaults are public in
+Git and the client bundle. Never commit private information.

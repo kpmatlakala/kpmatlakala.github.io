@@ -5,6 +5,12 @@ capabilities. Admin saves are stored in the linked Neon database and are not
 automatically synchronized to GitHub. See
 [docs/PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md) for proposed future work.
 
+## Open the editor
+
+Visit `http://admin.localhost:3000/`. If you are signed out, continue at
+`http://auth.localhost:3000/login` and enter the private admin passcode.
+The browser returns to the admin dashboard after sign-in.
+
 ## Website section layout
 
 The Website section layout panel controls the main portfolio homepage:
@@ -40,10 +46,12 @@ Inside an editor:
 - Hidden repeatable items remain stored and can be made visible again.
 - Nested string lists can be reordered and edited.
 
-The **Header & navigation** editor changes the existing logo text, links, and
-menu labels. The **Footer** editor changes its message and copyright text.
-Neither screen selects a reusable header or footer template. The public site
-currently has one `FloatingHeader` for the homepage and one footer component.
+The **Header & navigation** editor changes the logo text, links, and menu
+labels. Choose **Floating** to keep the header visible while scrolling or
+**Standard** to let it scroll away. Both share the same content and styling.
+Save changes to apply the selection to the public homepage. Floating is the
+default for existing content. The **Footer** editor changes its message and
+copyright text. Footer template selection is not yet available.
 
 The site theme toggle is a visitor preference (light, dark, or system) saved in
 that browser's local storage; it is not a site-wide design setting managed by
@@ -66,6 +74,10 @@ After a successful save:
 - The portfolio record in the linked Neon branch is updated. This does not
   update committed defaults or automatically reach GitHub.
 
+If another session saved first, the editor reports a conflict and keeps your
+unsaved edits. Copy any changes you need, reload the latest content, and
+reconcile them before saving again.
+
 ## Article editing
 
 Use search and status filters to find an article quickly. Editing an article
@@ -87,6 +99,7 @@ Before deploying admin or content changes, run:
 ```bash
 npx tsc --noEmit
 npm run lint
+npm test
 npm run build
 ```
 

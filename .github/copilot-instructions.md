@@ -11,6 +11,10 @@ is private, and do not commit secrets, private Drive documents, historical CVs,
 or `.local-data/`. Do not force-push, merge, promote, or deploy without the
 maintainer's explicit authorization.
 
+Use Prisma migrations for database changes and read [the database guide](../database/README.md).
+Verify the target before any migration or test write. Public page props must
+exclude hidden editor content.
+
 Run and report the applicable checks accurately. In handovers, summarize the
 branch, changed files, verification results, and remaining risks or work as
 described in `AGENTS.md`.

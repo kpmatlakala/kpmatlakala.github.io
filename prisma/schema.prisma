@@ -8,11 +8,242 @@ datasource db {
 }
 
 model PortfolioSiteContent {
-  id        Int    @id
-  content   Json   @db.JsonB
-  updatedAt String @map("updated_at") @db.Text
+  id           Int                   @id
+  updatedAt    String                @map("updated_at") @db.Text
+  version      Int                   @default(1)
+  profile      PortfolioProfile?
+  settings     PortfolioSettings?
+  skillGroups  SkillCategory[]
+  education    EducationEntry[]
+  projects     PortfolioProject[]
+  experiences  ExperienceEntry[]
+  testimonials Testimonial[]
+  services     PortfolioService[]
 
   @@map("portfolio_site_content")
+}
+
+model PortfolioProfile {
+  siteId       Int              @id @map("site_id")
+  name         String           @db.Text
+  title        String           @db.Text
+  shortBio     String           @map("short_bio") @db.Text
+  bio          String           @db.Text
+  profileImage String           @map("profile_image") @db.Text
+  bannerImage  String           @map("banner_image") @db.Text
+  email        String           @db.Text
+  phone        String           @db.Text
+  location     String           @db.Text
+  site         PortfolioSiteContent @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  stats        ProfileStat[]
+  socialLinks  SocialLink[]
+
+  @@map("portfolio_profiles")
+}
+
+model ProfileStat {
+  id        Int              @id @default(autoincrement())
+  profileId Int              @map("profile_id")
+  position  Int
+  label     String           @db.Text
+  value     String           @db.Text
+  visible   Boolean?
+  profile   PortfolioProfile @relation(fields: [profileId], references: [siteId], onDelete: Cascade)
+
+  @@unique([profileId, position])
+  @@map("portfolio_profile_stats")
+}
+
+model SocialLink {
+  id        Int              @id @default(autoincrement())
+  profileId Int              @map("profile_id")
+  position  Int
+  platform  String           @db.Text
+  url       String           @db.Text
+  label     String           @db.Text
+  visible   Boolean?
+  profile   PortfolioProfile @relation(fields: [profileId], references: [siteId], onDelete: Cascade)
+
+  @@unique([profileId, position])
+  @@map("portfolio_social_links")
+}
+
+model SkillCategory {
+  id       Int                   @id @default(autoincrement())
+  siteId   Int                   @map("site_id")
+  position Int
+  category String                @db.Text
+  visible  Boolean?
+  site     PortfolioSiteContent  @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  skills   PortfolioSkill[]
+
+  @@unique([siteId, position])
+  @@map("portfolio_skill_categories")
+}
+
+model PortfolioSkill {
+  id         Int                   @id @default(autoincrement())
+  categoryId Int                   @map("category_id")
+  position   Int
+  name       String                @db.Text
+  level      Int
+  visible    Boolean?
+  category   SkillCategory         @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  tools      SkillTool[]
+
+  @@unique([categoryId, position])
+  @@map("portfolio_skills")
+}
+
+model SkillTool {
+  id       Int            @id @default(autoincrement())
+  skillId  Int            @map("skill_id")
+  position Int
+  name     String         @db.Text
+  skill    PortfolioSkill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([skillId, position])
+  @@map("portfolio_skill_tools")
+}
+
+model EducationEntry {
+  id          Int                  @id
+  siteId      Int                  @map("site_id")
+  position    Int
+  degree      String?              @db.Text
+  course      String?              @db.Text
+  institution String               @db.Text
+  duration    String               @db.Text
+  location    String               @db.Text
+  description String               @db.Text
+  visible     Boolean?
+  site        PortfolioSiteContent @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, position])
+  @@map("portfolio_education")
+}
+
+model PortfolioProject {
+  id          Int                  @id
+  siteId      Int                  @map("site_id")
+  position    Int
+  title       String               @db.Text
+  category    String               @db.Text
+  description String               @db.Text
+  image       String               @db.Text
+  year        String               @db.Text
+  status      String               @db.Text
+  liveUrl     String?              @map("live_url") @db.Text
+  githubUrl   String?              @map("github_url") @db.Text
+  featured    Boolean
+  visible     Boolean?
+  site        PortfolioSiteContent @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  technologies ProjectTechnology[]
+
+  @@unique([siteId, position])
+  @@map("portfolio_projects")
+}
+
+model ProjectTechnology {
+  id        Int              @id @default(autoincrement())
+  projectId Int              @map("project_id")
+  position  Int
+  name      String           @db.Text
+  project   PortfolioProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, position])
+  @@map("portfolio_project_technologies")
+}
+
+model ExperienceEntry {
+  id           Int                  @id
+  siteId       Int                  @map("site_id")
+  position     Int
+  company      String               @db.Text
+  location     String               @db.Text
+  positionName String               @map("position_name") @db.Text
+  duration     String               @db.Text
+  type         String               @db.Text
+  description  String               @db.Text
+  visible      Boolean?
+  site         PortfolioSiteContent @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  achievements ExperienceAchievement[]
+
+  @@unique([siteId, position])
+  @@map("portfolio_experiences")
+}
+
+model ExperienceAchievement {
+  id           Int              @id @default(autoincrement())
+  experienceId Int              @map("experience_id")
+  position     Int
+  description  String           @db.Text
+  experience   ExperienceEntry  @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+
+  @@unique([experienceId, position])
+  @@map("portfolio_experience_achievements")
+}
+
+model Testimonial {
+  id       Int                  @id
+  siteId   Int                  @map("site_id")
+  position Int
+  name     String               @db.Text
+  role     String               @db.Text
+  image    String               @db.Text
+  quote    String               @db.Text
+  visible  Boolean?
+  site     PortfolioSiteContent @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, position])
+  @@map("portfolio_testimonials")
+}
+
+model PortfolioService {
+  id          Int                  @id
+  siteId      Int                  @map("site_id")
+  position    Int
+  title       String               @db.Text
+  description String               @db.Text
+  visible     Boolean?
+  site        PortfolioSiteContent @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  features    ServiceFeature[]
+
+  @@unique([siteId, position])
+  @@map("portfolio_services")
+}
+
+model ServiceFeature {
+  id        Int              @id @default(autoincrement())
+  serviceId Int              @map("service_id")
+  position  Int
+  label     String           @db.Text
+  service   PortfolioService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, position])
+  @@map("portfolio_service_features")
+}
+
+model PortfolioSettings {
+  siteId           Int                  @id @map("site_id")
+  headerTemplate   String               @default("floating") @map("header_template") @db.Text
+  sectionOrder     Json                 @map("section_order") @db.JsonB
+  hiddenSections   Json                 @map("hidden_sections") @db.JsonB
+  customSections   Json                 @map("custom_sections") @db.JsonB
+  projectLocations Json                 @map("project_locations") @db.JsonB
+  siteCopy         Json                 @map("site_copy") @db.JsonB
+  site             PortfolioSiteContent @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@map("portfolio_settings")
+}
+
+model AdminLoginRateLimit {
+  key      String   @id @db.Text
+  attempts Int
+  resetAt  DateTime @map("reset_at") @db.Timestamptz(3)
+
+  @@index([resetAt])
+  @@map("admin_login_rate_limits")
 }
 
 model PortfolioArticle {

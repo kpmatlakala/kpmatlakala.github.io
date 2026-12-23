@@ -1,7 +1,7 @@
 # Kabelo P. Matlakala Portfolio
 
 This repository contains the Next.js portfolio, work-and-writing pages, and
-passcode-protected local content editor.
+passcode-protected, PostgreSQL-backed content editor.
 
 ## Onboarding
 
@@ -25,31 +25,46 @@ or deploy without explicit authorization.
 
 ## Local development
 
-1. Install the locked dependencies with `npm ci`; the postinstall script
+1. Use Node 22.12 or newer in the 22 line, or Node 24. Install the locked
+   dependencies with `npm ci`; the postinstall script
    generates the Prisma client.
 2. Link a Neon project and development branch with the Neon CLI, then run
    `neon deploy` to populate `.env.local`. The app uses pooled `DATABASE_URL`
    for runtime queries and direct (non-pooled) `DATABASE_URL_UNPOOLED` for
    migrations; confirm its hostname does not contain `-pooler`. Set a private
    `ADMIN_PASSCODE`, a strong `NEXTAUTH_SECRET`, and the appropriate local
-   `NEXTAUTH_URL`. Never commit `.env.local` or share these values. For
+   `NEXTAUTH_URL` (the admin origin). Optionally set `PORTFOLIO_AUTH_ORIGIN`
+   and `PORTFOLIO_PUBLIC_ORIGIN` for custom hosts. Never commit `.env.local` or share these values. For
    example, generate a secret locally with
    `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
-3. Apply Prisma migrations on a development branch with
-   `npm run prisma:migrate:dev`, then start the app with `npm run dev`. Do not
-   run development migrations against production.
+3. Review the migrations and follow [the database guide](database/README.md)
+   before applying them to a development database with
+   `npm run prisma:migrate:deploy`. Start the app with `npm run dev`.
+   Reserve `prisma:migrate:dev` for creating migrations on a development
+   database. Never run it against production.
 
 The app is available at:
 
 - Portfolio: `http://localhost:3000`
 - Projects and articles: `http://blogs.localhost:3000`
-- Admin dashboard: `http://admin.localhost:3000`
+- Admin dashboard: `http://admin.localhost:3000/`
+- Admin sign-in: `http://auth.localhost:3000/login`
 
-The admin dashboard stores portfolio content and articles in the linked Neon
-Postgres branch through Prisma. Schema changes are managed through reviewed
-Prisma migrations; the app does not create database tables at runtime.
-Existing `.local-data/` files are not imported automatically. Review and
-deliberately migrate any needed local content.
+Open the admin dashboard directly. If you are signed out, it redirects to the
+sign-in address. The old primary-host `/admin/login` path redirects to the
+portfolio home. The same path on the admin host redirects to sign-in.
+
+The app requires a Node.js server for server-rendered pages and API routes.
+Static-only hosting cannot run the admin API or database queries.
+
+The admin dashboard stores normalized portfolio content and articles in the
+linked Neon Postgres branch through Prisma; flexible site settings remain
+JSONB. Schema changes are managed through reviewed Prisma migrations; the app
+does not create database tables at runtime. A verified development database
+can be seeded from `.local-data/portfolio.json` with
+`npm run portfolio:import -- --confirm-import`. The importer validates the
+document and refuses to overwrite existing portfolio data; it does not import
+articles.
 
 See [database/README.md](database/README.md) for the data model, reference SQL,
 connection guidance, and migration workflow. `database/schema.sql` is intended
@@ -68,6 +83,7 @@ application changes:
 ```bash
 npx tsc --noEmit
 npm run lint
+npm test
 npm run build
 ```
 
@@ -77,9 +93,15 @@ ran and include their results.
 
 ## Deployment
 
-The app uses Prisma with `@prisma/adapter-neon` and pooled `DATABASE_URL` for
-runtime queries. Prisma migrations use direct `DATABASE_URL_UNPOOLED`. Keep
+The app uses Prisma with `@prisma/adapter-pg` and `DATABASE_URL` for runtime
+queries. Neon pooled URLs are supported. Prisma migrations use direct
+`DATABASE_URL_UNPOOLED`. Keep
 both URLs private. Admin authentication remains the existing NextAuth
 credentials/passcode flow; it does not use Neon Auth. Production deployment
 also requires the production `ADMIN_PASSCODE`, `NEXTAUTH_SECRET`,
-`NEXTAUTH_URL`, database connectivity, and correct hostname routing.
+`NEXTAUTH_URL` (the HTTPS admin origin), database connectivity, and correct
+hostname routing. Configure `PORTFOLIO_AUTH_ORIGIN` and
+`PORTFOLIO_PUBLIC_ORIGIN` if the derived production hosts differ. Route the
+auth and admin hosts to the same application and preserve the request host.
+Apply reviewed migrations before deploying the updated application. See the
+[database guide](database/README.md) for baselining, backups and recovery.

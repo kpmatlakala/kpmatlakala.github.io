@@ -1,12 +1,13 @@
 import { z } from "zod";
 import type { PortfolioData } from "@/lib/portfolio-data";
+import { HEADER_TEMPLATE_IDS } from "@/lib/header-templates";
 
 const skillSchema = z.object({
   name: z.string(),
   level: z.number().min(0).max(100),
   tools: z.array(z.string()),
   visible: z.boolean().optional(),
-}).passthrough();
+}).strip();
 
 const portfolioDataSchema = z
   .object({
@@ -22,7 +23,7 @@ const portfolioDataSchema = z
         phone: z.string(),
         location: z.string(),
         stats: z.array(
-          z.object({ label: z.string(), value: z.string(), visible: z.boolean().optional() }).passthrough()
+          z.object({ label: z.string(), value: z.string(), visible: z.boolean().optional() }).strip()
         ),
         socialLinks: z.array(
           z
@@ -32,10 +33,10 @@ const portfolioDataSchema = z
               label: z.string(),
               visible: z.boolean().optional(),
             })
-            .passthrough()
+            .strip()
         ),
       })
-      .passthrough(),
+      .strip(),
     skills: z.array(
       z
         .object({
@@ -43,7 +44,7 @@ const portfolioDataSchema = z
           skills: z.array(skillSchema),
           visible: z.boolean().optional(),
         })
-        .passthrough()
+        .strip()
     ),
     education: z.array(
       z
@@ -57,7 +58,7 @@ const portfolioDataSchema = z
           description: z.string(),
           visible: z.boolean().optional(),
         })
-        .passthrough()
+        .strip()
     ),
     projects: z.array(
       z
@@ -75,7 +76,7 @@ const portfolioDataSchema = z
           featured: z.boolean(),
           visible: z.boolean().optional(),
         })
-        .passthrough()
+        .strip()
     ),
     experience: z.array(
       z
@@ -90,7 +91,7 @@ const portfolioDataSchema = z
           achievements: z.array(z.string()),
           visible: z.boolean().optional(),
         })
-        .passthrough()
+        .strip()
     ),
     testimonials: z.array(
       z
@@ -102,7 +103,7 @@ const portfolioDataSchema = z
           quote: z.string(),
           visible: z.boolean().optional(),
         })
-        .passthrough()
+        .strip()
     ),
     services: z.array(
       z
@@ -113,10 +114,11 @@ const portfolioDataSchema = z
           features: z.array(z.string()),
           visible: z.boolean().optional(),
         })
-        .passthrough()
+        .strip()
     ),
     settings: z
       .object({
+        headerTemplate: z.enum(HEADER_TEMPLATE_IDS).optional(),
         sectionOrder: z.array(z.string().min(1)).optional(),
         hiddenSections: z
           .array(z.string())
@@ -128,8 +130,9 @@ const portfolioDataSchema = z
                 id: z.string().min(1),
                 title: z.string(),
                 body: z.string(),
+                visible: z.boolean().optional(),
               })
-              .passthrough()
+              .strip()
           )
           .optional(),
         projectLocations: z
@@ -137,7 +140,7 @@ const portfolioDataSchema = z
             main: z.boolean().optional(),
             blogs: z.boolean().optional(),
           })
-          .passthrough()
+          .strip()
           .optional(),
         siteCopy: z
           .object({
@@ -155,7 +158,7 @@ const portfolioDataSchema = z
                         href: z.string(),
                         visible: z.boolean(),
                       })
-                      .passthrough()
+                      .strip()
                   )
                   .optional(),
                 menuHeading: z.string().optional(),
@@ -166,7 +169,7 @@ const portfolioDataSchema = z
                 termsLabel: z.string().optional(),
                 feedbackLabel: z.string().optional(),
               })
-              .passthrough()
+              .strip()
               .optional(),
             hero: z
               .object({
@@ -182,7 +185,7 @@ const portfolioDataSchema = z
                 viewMyWorkLabel: z.string().optional(),
                 viewMyWorkVisible: z.boolean().optional(),
               })
-              .passthrough()
+              .strip()
               .optional(),
             about: z
               .object({
@@ -190,14 +193,14 @@ const portfolioDataSchema = z
                 skillsHeading: z.string().optional(),
                 educationHeading: z.string().optional(),
               })
-              .passthrough()
+              .strip()
               .optional(),
             experience: z
               .object({
                 heading: z.string().optional(),
                 introduction: z.string().optional(),
               })
-              .passthrough()
+              .strip()
               .optional(),
             projects: z
               .object({
@@ -206,14 +209,14 @@ const portfolioDataSchema = z
                 showMoreLabel: z.string().optional(),
                 showLessLabel: z.string().optional(),
               })
-              .passthrough()
+              .strip()
               .optional(),
             services: z
               .object({
                 heading: z.string().optional(),
                 introduction: z.string().optional(),
               })
-              .passthrough()
+              .strip()
               .optional(),
             contact: z
               .object({
@@ -222,7 +225,7 @@ const portfolioDataSchema = z
                 primaryLabel: z.string().optional(),
                 secondaryLabel: z.string().optional(),
               })
-              .passthrough()
+              .strip()
               .optional(),
             footer: z
               .object({
@@ -230,7 +233,7 @@ const portfolioDataSchema = z
                 body: z.string().optional(),
                 copyrightSuffix: z.string().optional(),
               })
-              .passthrough()
+              .strip()
               .optional(),
             workAndWriting: z
               .object({
@@ -248,17 +251,22 @@ const portfolioDataSchema = z
                 readArticleLabel: z.string().optional(),
                 backToWorkLabel: z.string().optional(),
               })
-              .passthrough()
+              .strip()
               .optional(),
           })
-          .passthrough()
+          .strip()
           .optional(),
       })
-      .passthrough()
+      .strip()
       .optional(),
   })
-  .passthrough();
+  .strip();
 
 export function isPortfolioData(value: unknown): value is PortfolioData {
   return portfolioDataSchema.safeParse(value).success;
+}
+
+// The editor may retain extra fields. Only known fields can leave the server.
+export function stripUnknownPortfolioFields(value: PortfolioData): PortfolioData {
+  return portfolioDataSchema.parse(value) as PortfolioData;
 }

@@ -25,12 +25,20 @@ Committed portfolio defaults live in `src/lib/constants.ts` as
 3. Run TypeScript, lint, build, and any relevant manual rendering checks.
 4. Submit the change to `dev` for review; do not deploy it yourself.
 
-The admin editor saves overrides to the `portfolio_site_content` table in the
-linked Neon branch. The content store merges the saved document with committed
-defaults when no row exists. Admin edits do not update `src/lib/constants.ts`
-or GitHub and are not a substitute for review or Git approval. Copy only
-explicitly approved content into the committed source through a reviewed
-change when that is the approved publishing path.
+The admin editor saves portfolio values in normalized tables in the linked
+database; `portfolio_site_content` tracks the singleton version and update
+time. Flexible layout and site-copy settings are JSONB. The content store uses
+committed defaults when no portfolio row exists and fills missing settings in
+saved documents. Admin edits do not update `src/lib/constants.ts` or GitHub
+and are not a substitute for review or Git approval. Copy only explicitly
+approved content into the committed source through a reviewed change when
+that is the approved publishing path.
+
+To seed a database from the ignored local `.local-data/portfolio.json`, first
+verify the configured `DATABASE_URL` points to the intended development
+branch, apply the Prisma migrations, and run
+`npm run portfolio:import -- --confirm-import`. The command validates the
+portfolio document and refuses to overwrite an existing portfolio row.
 
 ## Articles and public visibility
 
@@ -42,10 +50,9 @@ as a shortcut. Review any content and get approval before a deliberate
 migration.
 
 Published articles are returned by the public listing and slug lookup; drafts
-are filtered out. Portfolio content is serialized into server page props, so
-hidden UI sections or items may still be publicly inspectable if their data is
-included in those props. Visibility controls presentation, not confidentiality.
-Never put private or unapproved information in public page data.
+are filtered out. Public routes project the portfolio document before sending
+page props, excluding hidden items and unknown fields. Committed defaults are
+public in Git and the client bundle. Keep private data out of the repository.
 
 The admin article library currently supports create, edit, search, status
 filtering, draft/published state, and delete. Publishing makes an article
@@ -61,20 +68,22 @@ order, visibility, and custom text sections are part of the portfolio settings
 document. A save through the admin portal writes the Neon portfolio record,
 not the committed defaults or GitHub.
 
-There is currently one public homepage header implementation and one footer
-implementation; the admin editor does not select reusable header or footer
-templates. The visitor theme toggle stores that visitor's light/dark/system
+The header template is stored in `settings.headerTemplate`. Select Floating or
+Standard under Header & navigation and save to publish the change. Both use
+the same copy and navigation. Footer template selection is not yet available. The visitor theme toggle stores that visitor's light/dark/system
 preference in browser `localStorage`, not as a site-wide admin setting. There
 is no saved visual preview/draft configuration. See
 [docs/PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md) for proposed separate work.
 
 ## Database migrations
 
-Schema changes must use reviewed Prisma migrations. Use
-`DATABASE_URL_UNPOOLED` with a direct (non-pooled) Neon hostname for migration
+Schema changes must use reviewed Prisma migrations. The relational tables
+preserve the existing portfolio API document shape; only flexible settings
+and site copy remain JSONB. Use
+`DATABASE_URL_UNPOOLED` with a direct connection for migration
 commands, and work on a development branch before production. Existing
-`.local-data/portfolio.json` and `.local-data/articles.json` are not imported
-automatically; review and approve content before a deliberate data migration.
+`.local-data/articles.json` is not imported. Review and approve content before
+any deliberate data migration.
 See [`database/README.md`](../database/README.md) for the schema and workflow.
 
 ## Content review checklist

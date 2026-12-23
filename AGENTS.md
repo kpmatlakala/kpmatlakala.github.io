@@ -3,10 +3,10 @@
 ## Project
 
 This repository contains Kabelo P. Matlakala's public portfolio and its
-work-and-writing and local content-admin experiences. It is a Next.js 15 Pages
+work-and-writing and database-backed content-admin experiences. It is a Next.js 15 Pages
 Router application written in TypeScript and React 19, styled with Tailwind CSS.
-The repository is the source of truth for code. Approved, committed content is
-the public portfolio source.
+The repository is the source of truth for code and committed defaults.
+Approved admin edits are stored in PostgreSQL.
 
 ## Important paths
 
@@ -16,8 +16,9 @@ the public portfolio source.
   `src/components/admin/`, and `src/components/ui/`: page sections, navigation,
   admin UI, and shared UI.
 - `src/lib/constants.ts`: committed default portfolio content.
-- `src/lib/content-store.ts`: server-side local JSON overrides and article
-  storage in `.local-data/`.
+- `src/lib/content-store.ts`: Prisma-backed portfolio and article storage.
+- `prisma/schema.prisma` and `prisma/migrations/`: database models and
+  versioned migrations. See `database/README.md` before database work.
 - `src/lib/portfolio-validation.ts`: runtime validation for portfolio content.
 - `src/lib/auth.ts`: NextAuth credentials authentication for the admin.
 - `docs/`: project, architecture, collaboration, and content guidance, plus
@@ -29,6 +30,21 @@ auth boundaries, and known limitations. Read
 [docs/CONTENT_WORKFLOW.md](docs/CONTENT_WORKFLOW.md) before changing portfolio
 or article content, and [docs/COLLABORATION.md](docs/COLLABORATION.md) before
 branching or handing work off.
+
+## Local route conventions
+
+Use `http://admin.localhost:3000/` for the admin dashboard and
+`http://auth.localhost:3000/login` for sign-in. Keep
+`http://localhost:3000/admin/login` as a redirect to the portfolio home.
+See [the architecture guide](docs/ARCHITECTURE.md#canonical-local-admin-routes)
+for session handling and host configuration.
+
+## Header templates
+
+The homepage supports Floating and Standard through
+`settings.headerTemplate`. Keep branding and navigation shared. Preserve
+Floating as the default for older content. Changes to templates must cover
+the admin selector, validation, public rendering and persistence tests.
 
 ## Start every task by inspecting
 
@@ -50,6 +66,7 @@ Use the repository's npm scripts and lockfile. Install dependencies with
 ```bash
 npx tsc --noEmit
 npm run lint
+npm test
 npm run build
 ```
 
@@ -76,6 +93,10 @@ or deployment architecture. Record important architectural decisions in
 - Never commit secrets, credentials, private Google Drive documents, historical
   CVs, or `.local-data/`. Do not add Google Drive integrations, MCP servers,
   databases, or application features as part of collaboration-only work.
+- Never run migrations, reset a database, or mark a migration applied without
+  verifying the target and following `database/README.md`. Test database writes
+  only on a disposable local database or an explicitly approved development
+  branch. Never expose hidden editor content in public page props.
 - The maintainer separately controls Google Drive. Only content they supply or
   explicitly approve may be added to Git. Hidden UI content is not private if
   it is included in public page data.

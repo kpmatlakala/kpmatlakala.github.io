@@ -30,11 +30,29 @@ in `src/pages/index.tsx` inspects the incoming `Host` header and renders:
 - The regular portfolio for the primary host.
 - Work and writing for `blogs.localhost`, `blogs.127.0.0.1`,
   `blogs.kpmatlakala.co.za`, and `www.blogs.kpmatlakala.co.za`.
-- The admin dashboard for `admin.localhost`, `admin.127.0.0.1`, and
-  `admin.kpmatlakala.co.za`.
+- The admin dashboard for the host configured in `NEXTAUTH_URL`.
 
-The `admin` host redirects unauthenticated requests to `/admin/login`. The
-public article route is a normal Pages Router path and does not perform the
+### Canonical local admin routes
+
+- `http://admin.localhost:3000/` opens the admin dashboard.
+- `http://auth.localhost:3000/login` displays the admin sign-in form.
+- `http://localhost:3000/admin/login` redirects to the portfolio home.
+  The legacy path on the admin host redirects to the sign-in page.
+
+An unauthenticated admin request redirects to the auth host. The sign-in form
+posts to the configured admin origin, which validates the browser's Origin
+header, checks the passcode and rate limit, and issues a host-only NextAuth
+session cookie on the admin host. The browser then returns to the dashboard.
+NextAuth's session and sign-out API routes remain on the admin host.
+
+`NEXTAUTH_URL` is the admin origin. By default the auth origin is derived by
+replacing the leading `admin.` with `auth.`, and the public origin by removing
+`admin.`. Set `PORTFOLIO_AUTH_ORIGIN` and `PORTFOLIO_PUBLIC_ORIGIN` for other
+hostnames. Use HTTPS outside localhost. Production requires DNS and routing
+for the configured hosts. Only the configured auth origin may submit the
+sign-in form to the admin host.
+
+The public article route is a normal Pages Router path and does not perform the
 same hostname check. Local and production hostnames are also referenced in
 `src/components/Header/FloatingHeader.tsx` and
 `src/components/portfolio/CTASection.tsx`. Local subdomain development and
@@ -43,11 +61,13 @@ configured appropriately.
 
 ## Admin and authentication
 
-- `src/pages/admin/login.tsx` submits a passcode through NextAuth's credentials
-  provider.
-- `src/lib/auth.ts` checks the server-side `ADMIN_PASSCODE` environment
-  variable, uses a JWT session with an eight-hour maximum age, and configures
-  the sign-in page.
+- `src/pages/login.tsx` displays the form on the auth host.
+- `src/pages/api/admin-auth/login.ts` verifies the origin and passcode, then
+  issues the NextAuth session cookie on the admin host.
+- `src/pages/admin/login.tsx` redirects legacy links.
+- `src/lib/admin-credentials.ts` checks the server-side `ADMIN_PASSCODE`.
+  `src/lib/auth.ts` configures NextAuth's JWT session with an eight-hour
+  maximum age and the sign-in page.
 - `src/pages/api/auth/[...nextauth].ts` exposes the NextAuth handler.
 - `src/pages/index.tsx` checks the session before returning admin page props.
 - `src/components/admin/AdminDashboard.tsx` manages site content and articles.
@@ -67,42 +87,50 @@ mechanism; admin APIs continue to require a NextAuth session.
   portfolio content.
 - `src/lib/portfolio-data.ts` derives the `PortfolioData` type from that
   constant. `src/lib/portfolio-validation.ts` validates submitted/stored
-  portfolio documents with Zod; schemas use passthrough behavior for supported
-  objects.
+  portfolio documents with Zod. Public projection strips unknown fields.
 - `src/lib/database.ts` lazily creates and caches a Prisma Client using
-  `@prisma/adapter-neon` and the server-only pooled `DATABASE_URL`.
-- `src/lib/content-store.ts` stores the portfolio document as JSONB in
-  `portfolio_site_content` and merges it with committed defaults through
-  Prisma. If no portfolio row exists, `PORTFOLIO_DATA` is used. Invalid stored
-  portfolio data throws rather than silently falling back.
+  `@prisma/adapter-pg` and the server-only `DATABASE_URL`. Neon pooled URLs
+  and standard PostgreSQL connection strings are supported.
+- `src/lib/content-store.ts` stores profile, skills, education, projects,
+  experience, testimonials, and services in normalized relational tables.
+  Ordered nested values are separate rows with position columns. Flexible
+  settings and site copy remain JSONB in `portfolio_settings`. Prisma reads
+  and writes these rows while preserving the existing portfolio document API
+  shape. If no portfolio row exists, `PORTFOLIO_DATA` remains the fallback.
+  Invalid stored portfolio data throws rather than silently falling back.
 - Articles are stored in `portfolio_articles`; the database enforces unique
   slugs and public listing/slug lookups filter for `published` status.
-- `prisma/schema.prisma` maps the existing PostgreSQL tables. Committed SQL
-  migrations in `prisma/migrations/` manage future schema changes; the app
-  never creates or alters tables on a content request. The initial baseline
-  records the existing schema, including the table CHECK constraints Prisma
-  does not model.
-- Runtime queries use pooled `DATABASE_URL`; Prisma migrations use direct
-  `DATABASE_URL_UNPOOLED`. The direct hostname must not contain `-pooler`.
-- Admin authentication remains the existing NextAuth credentials/passcode
-  flow. There are no users, credentials, or sessions stored in the database;
-  Neon Auth is not enabled.
-- `.local-data/` is not used by the current Prisma-backed application.
-  Existing JSON files are not imported automatically and must be reviewed
-  before any deliberate migration.
+- `prisma/schema.prisma` defines the PostgreSQL models. Committed SQL
+  migrations in `prisma/migrations/` manage schema changes; the app never
+  creates or alters tables on a content request. The normalization migration
+  backfills a legacy JSONB record before removing that column. SQL CHECK
+  constraints not represented in Prisma are preserved in the migrations and
+  fresh-database reference SQL.
+- Runtime queries use `DATABASE_URL`; Prisma migrations use direct
+  `DATABASE_URL_UNPOOLED`. A Neon direct hostname must not contain `-pooler`.
+- Admin authentication uses a passcode and NextAuth JWT sessions. There are no users, credentials, or sessions stored in the database;
+  Neon Auth is not enabled. Shared login counters are stored in
+  `admin_login_rate_limits` and fail closed when unavailable.
+- Portfolio saves check the integer content version and return HTTP 409 on
+  conflict. The editor retains unsaved changes so they can be reconciled.
+- `.local-data/` is not used by request-time storage. The one-time
+  `portfolio:import` command can seed a database from
+  `.local-data/portfolio.json`; it validates the file and refuses to overwrite
+  an existing portfolio row. Article JSON is not imported.
 - Article create/update input in `src/pages/api/admin/articles/index.ts` is
   validated with Zod. Public listing and slug lookup filter for `published`
   status.
 
-The root page serializes the full `portfolioData` object into server props for
-each host, including the public portfolio. Rendering settings such as hidden
-sections or items affect presentation; they are not an authorization boundary
-or a way to keep data private. Never place private content in the portfolio
-document.
+Public routes use `src/lib/public-portfolio.ts` to remove hidden records,
+hidden sections and unknown editor fields from server props. Authenticated
+admin routes receive the full document. Committed defaults remain public in
+the repository and client bundle. Never commit private data.
+Public rendering currently requires a working database. A committed-default
+fallback could re-expose content hidden in the database, so no automatic
+fallback is used.
 
-The individual article route receives article props but not portfolio props,
-so `_app.tsx` supplies the committed defaults to its portfolio context. Saved
-portfolio overrides are not automatically used for that route. Articles have
+The individual article route receives sanitized portfolio props alongside the
+article, so saved public copy is reflected on the page. Articles have
 no committed-default data source: admin edits are stored in the linked Neon
 branch rather than Git, and a fresh database branch starts without articles.
 
@@ -115,11 +143,13 @@ The admin portal is an early CMS, not a fully self-managed site builder:
   supports ordering, showing/hiding, adding/removing supported sections, and
   creating custom heading-and-text sections.
 - The editor can configure the fields in `settings.siteCopy.header` and
-  `settings.siteCopy.footer`. On the public homepage, `src/pages/index.tsx`
-  renders the single `FloatingHeader` implementation from
-  `src/components/Header/FloatingHeader.tsx`; `src/components/Footer.tsx`
-  renders the footer. There is no reusable header or footer template catalogue
-  or admin template selector.
+  `settings.siteCopy.footer`. The header selector stores
+  `settings.headerTemplate` in the portfolio document. The public header shares
+  its branding, navigation and menu across Floating (fixed) and Standard
+  (normal page flow). `src/lib/header-templates.ts` defines the catalogue and
+  defaults missing or unknown stored values to Floating. The API rejects
+  unsupported selections. `src/components/Footer.tsx` renders the footer.
+  Footer template selection is not implemented.
 - The theme toggle in `src/components/ui/ToggleTheme.tsx` cycles through light,
   dark, and system modes. `src/components/ui/ThemeProvider.tsx` saves that
   visitor's choice in browser `localStorage` under `ui-theme`; it is not an
@@ -139,9 +169,10 @@ capabilities are described in [docs/PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md).
 The repository has no checked-in deployment manifest or deployment workflow.
 Hosting the admin editor requires deliberate configuration of Neon connection
 strings, production secrets, host/subdomain routing, and the NextAuth URL; do
-not infer these from the domains in source code. Existing `.local-data/`
-content is not imported automatically and needs a deliberate, reviewed
-migration if it must be retained.
+not infer these from the domains in source code. `.local-data/` is never
+imported automatically. The explicit portfolio importer requires operator
+confirmation and refuses to overwrite an existing portfolio row; verify the
+database target before running it.
 
 The database schema and migration workflow are documented in
 [`database/README.md`](../database/README.md). The reference
