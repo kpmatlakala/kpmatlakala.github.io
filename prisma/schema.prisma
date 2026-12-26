@@ -1,0 +1,419 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model PortfolioSiteContent {
+  id           Int                   @id
+  updatedAt    String                @map("updated_at") @db.Text
+  version      Int                   @default(1)
+  revisions    PortfolioRevision[]
+  draft        PortfolioDraft?
+  credentials  PortfolioCredential[]
+  documents    PortfolioDocument[]
+  pages        PortfolioPage[]
+  profile      PortfolioProfile?
+  settings     PortfolioSettings?
+  skillGroups  SkillCategory[]
+  education    EducationEntry[]
+  projects     PortfolioProject[]
+  experiences  ExperienceEntry[]
+  testimonials Testimonial[]
+  services     PortfolioService[]
+
+  @@map("portfolio_site_content")
+}
+
+model PortfolioProfile {
+  siteId       Int                  @id @map("site_id")
+  name         String               @db.Text
+  title        String               @db.Text
+  shortBio     String               @map("short_bio") @db.Text
+  bio          String               @db.Text
+  profileImage String?              @map("profile_image") @db.Text
+  bannerImage  String?              @map("banner_image") @db.Text
+  email        String               @db.Text
+  phone        String               @db.Text
+  location     String               @db.Text
+  site         PortfolioSiteContent @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  stats        ProfileStat[]
+  socialLinks  SocialLink[]
+
+  portrait MediaAsset? @relation("Portrait", fields: [profileImage], references: [source], onDelete: Restrict, onUpdate: Restrict)
+  banner   MediaAsset? @relation("Banner", fields: [bannerImage], references: [source], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("portfolio_profiles")
+}
+
+model ProfileStat {
+  id        Int              @id @default(autoincrement())
+  profileId Int              @map("profile_id")
+  position  Int
+  label     String           @db.Text
+  value     String           @db.Text
+  visible   Boolean?
+  profile   PortfolioProfile @relation(fields: [profileId], references: [siteId], onDelete: Cascade)
+
+  @@unique([profileId, position])
+  @@map("portfolio_profile_stats")
+}
+
+model SocialLink {
+  id        Int              @id @default(autoincrement())
+  profileId Int              @map("profile_id")
+  position  Int
+  platform  String           @db.Text
+  url       String           @db.Text
+  label     String           @db.Text
+  visible   Boolean?
+  profile   PortfolioProfile @relation(fields: [profileId], references: [siteId], onDelete: Cascade)
+
+  @@unique([profileId, position])
+  @@map("portfolio_social_links")
+}
+
+model SkillCategory {
+  id       Int                  @id @default(autoincrement())
+  siteId   Int                  @map("site_id")
+  position Int
+  category String               @db.Text
+  visible  Boolean?
+  site     PortfolioSiteContent @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  skills   PortfolioSkill[]
+
+  @@unique([siteId, position])
+  @@map("portfolio_skill_categories")
+}
+
+model PortfolioSkill {
+  id         Int           @id @default(autoincrement())
+  categoryId Int           @map("category_id")
+  position   Int
+  name       String        @db.Text
+  level      Int
+  visible    Boolean?
+  category   SkillCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  tools      SkillTool[]
+
+  @@unique([categoryId, position])
+  @@map("portfolio_skills")
+}
+
+model SkillTool {
+  id       Int            @id @default(autoincrement())
+  skillId  Int            @map("skill_id")
+  position Int
+  name     String         @db.Text
+  skill    PortfolioSkill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([skillId, position])
+  @@map("portfolio_skill_tools")
+}
+
+model EducationEntry {
+  id          Int                  @id
+  siteId      Int                  @map("site_id")
+  position    Int
+  degree      String?              @db.Text
+  course      String?              @db.Text
+  institution String               @db.Text
+  duration    String               @db.Text
+  location    String               @db.Text
+  description String               @db.Text
+  visible     Boolean?
+  site        PortfolioSiteContent @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, position])
+  @@map("portfolio_education")
+}
+
+model PortfolioProject {
+  id           Int                  @id
+  siteId       Int                  @map("site_id")
+  position     Int
+  title        String               @db.Text
+  category     String               @db.Text
+  description  String               @db.Text
+  image        String?              @db.Text
+  year         String               @db.Text
+  status       String               @db.Text
+  liveUrl      String?              @map("live_url") @db.Text
+  githubUrl    String?              @map("github_url") @db.Text
+  featured     Boolean
+  visible      Boolean?
+  site         PortfolioSiteContent @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  technologies ProjectTechnology[]
+  imageAsset   MediaAsset?          @relation(fields: [image], references: [source], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([siteId, position])
+  @@map("portfolio_projects")
+}
+
+model ProjectTechnology {
+  id        Int              @id @default(autoincrement())
+  projectId Int              @map("project_id")
+  position  Int
+  name      String           @db.Text
+  project   PortfolioProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, position])
+  @@map("portfolio_project_technologies")
+}
+
+model ExperienceEntry {
+  id           Int                     @id
+  siteId       Int                     @map("site_id")
+  position     Int
+  company      String                  @db.Text
+  location     String                  @db.Text
+  positionName String                  @map("position_name") @db.Text
+  duration     String                  @db.Text
+  type         String                  @db.Text
+  description  String                  @db.Text
+  visible      Boolean?
+  site         PortfolioSiteContent    @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  achievements ExperienceAchievement[]
+
+  @@unique([siteId, position])
+  @@map("portfolio_experiences")
+}
+
+model ExperienceAchievement {
+  id           Int             @id @default(autoincrement())
+  experienceId Int             @map("experience_id")
+  position     Int
+  description  String          @db.Text
+  experience   ExperienceEntry @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+
+  @@unique([experienceId, position])
+  @@map("portfolio_experience_achievements")
+}
+
+model Testimonial {
+  id         Int                  @id
+  siteId     Int                  @map("site_id")
+  position   Int
+  name       String               @db.Text
+  role       String               @db.Text
+  image      String?              @db.Text
+  quote      String               @db.Text
+  visible    Boolean?
+  site       PortfolioSiteContent @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  imageAsset MediaAsset?          @relation(fields: [image], references: [source], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([siteId, position])
+  @@map("portfolio_testimonials")
+}
+
+model PortfolioService {
+  id          Int                  @id
+  siteId      Int                  @map("site_id")
+  position    Int
+  title       String               @db.Text
+  description String               @db.Text
+  visible     Boolean?
+  site        PortfolioSiteContent @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  features    ServiceFeature[]
+
+  @@unique([siteId, position])
+  @@map("portfolio_services")
+}
+
+model ServiceFeature {
+  id        Int              @id @default(autoincrement())
+  serviceId Int              @map("service_id")
+  position  Int
+  label     String           @db.Text
+  service   PortfolioService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, position])
+  @@map("portfolio_service_features")
+}
+
+model PortfolioSettings {
+  siteId               Int                  @id @map("site_id")
+  headerTemplate       String               @default("floating") @map("header_template") @db.Text
+  footerTemplate       String?              @map("footer_template")
+  themeKey             String?              @map("theme_key")
+  projectsOnHome       Boolean?             @map("projects_on_home")
+  projectsOnWriting    Boolean?             @map("projects_on_writing")
+  useDefaultNavigation Boolean              @default(true) @map("use_default_navigation")
+  sections             PortfolioSection[]
+  navigation           NavigationItem[]
+  siteCopy             Json                 @map("site_copy") @db.JsonB
+  site                 PortfolioSiteContent @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@map("portfolio_settings")
+}
+
+model AdminLoginRateLimit {
+  key      String   @id @db.Text
+  attempts Int
+  resetAt  DateTime @map("reset_at") @db.Timestamptz(3)
+
+  @@index([resetAt])
+  @@map("admin_login_rate_limits")
+}
+
+model PortfolioArticle {
+  id          String  @id @db.Text
+  slug        String  @unique @db.Text
+  title       String  @db.Text
+  excerpt     String  @db.Text
+  body        String  @db.Text
+  status      String  @db.Text
+  createdAt   String  @map("created_at") @db.Text
+  updatedAt   String  @map("updated_at") @db.Text
+  publishedAt String? @map("published_at") @db.Text
+
+  coverId Int?         @map("cover_id")
+  cover   MediaAsset?  @relation(fields: [coverId], references: [id], onDelete: SetNull)
+  tags    ArticleTag[]
+
+  @@index([status, publishedAt])
+  @@index([coverId])
+  @@map("portfolio_articles")
+}
+
+model PortfolioRevision {
+  siteId   Int                  @map("site_id")
+  version  Int
+  snapshot Json                 @db.JsonB
+  savedAt  DateTime             @default(now()) @map("saved_at") @db.Timestamptz(3)
+  site     PortfolioSiteContent @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@id([siteId, version])
+  @@map("portfolio_revisions")
+}
+
+// Section membership, visibility and the custom section catalogue have independent orders.
+model PortfolioSection {
+  siteId         Int               @map("site_id")
+  key            String
+  position       Int?
+  hiddenPosition Int?              @map("hidden_position")
+  customPosition Int?              @map("custom_position")
+  title          String?
+  body           String?
+  visible        Boolean?
+  settings       PortfolioSettings @relation(fields: [siteId], references: [siteId], onDelete: Cascade)
+
+  @@id([siteId, key])
+  @@unique([siteId, position])
+  @@unique([siteId, hiddenPosition])
+  @@unique([siteId, customPosition])
+  @@map("portfolio_sections")
+}
+
+model NavigationItem {
+  siteId   Int               @map("site_id")
+  position Int
+  label    String
+  href     String
+  visible  Boolean
+  settings PortfolioSettings @relation(fields: [siteId], references: [siteId], onDelete: Cascade)
+
+  @@id([siteId, position])
+  @@map("portfolio_navigation_items")
+}
+
+// Drafts and revisions are private snapshots. Public reads select neither relation.
+model PortfolioDraft {
+  siteId         Int                  @id @map("site_id")
+  basedOnVersion Int                  @map("based_on_version")
+  snapshot       Json                 @db.JsonB
+  updatedAt      DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  site           PortfolioSiteContent @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@map("portfolio_drafts")
+}
+
+model MediaAsset {
+  id           Int                   @id @default(autoincrement())
+  source       String                @unique
+  altText      String?               @map("alt_text")
+  mediaType    String?               @map("media_type")
+  createdAt    DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  covers       PortfolioArticle[]
+  documents    PortfolioDocument[]
+  credentials  PortfolioCredential[]
+  pages        PortfolioPage[]
+  portraits    PortfolioProfile[]    @relation("Portrait")
+  banners      PortfolioProfile[]    @relation("Banner")
+  projects     PortfolioProject[]
+  testimonials Testimonial[]
+
+  @@map("portfolio_media_assets")
+}
+
+model PortfolioCredential {
+  id              Int                  @id @default(autoincrement())
+  siteId          Int                  @map("site_id")
+  title           String
+  issuer          String
+  issuedOn        DateTime?            @map("issued_on") @db.Date
+  expiresOn       DateTime?            @map("expires_on") @db.Date
+  verificationUrl String?              @map("verification_url")
+  assetId         Int?                 @map("asset_id")
+  position        Int
+  visible         Boolean              @default(false)
+  site            PortfolioSiteContent @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  asset           MediaAsset?          @relation(fields: [assetId], references: [id], onDelete: SetNull)
+
+  @@unique([siteId, position])
+  @@index([assetId])
+  @@map("portfolio_credentials")
+}
+
+model PortfolioDocument {
+  id      Int                  @id @default(autoincrement())
+  siteId  Int                  @map("site_id")
+  key     String
+  label   String
+  assetId Int                  @map("asset_id")
+  visible Boolean              @default(false)
+  site    PortfolioSiteContent @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  asset   MediaAsset           @relation(fields: [assetId], references: [id], onDelete: Restrict)
+
+  @@unique([siteId, key])
+  @@index([assetId])
+  @@map("portfolio_documents")
+}
+
+model PortfolioPage {
+  siteId       Int                  @map("site_id")
+  key          String
+  title        String
+  description  String?
+  shareImageId Int?                 @map("share_image_id")
+  site         PortfolioSiteContent @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  shareImage   MediaAsset?          @relation(fields: [shareImageId], references: [id], onDelete: SetNull)
+
+  @@id([siteId, key])
+  @@index([shareImageId])
+  @@map("portfolio_pages")
+}
+
+model Tag {
+  id       Int          @id @default(autoincrement())
+  slug     String       @unique
+  label    String
+  articles ArticleTag[]
+
+  @@map("portfolio_tags")
+}
+
+model ArticleTag {
+  articleId String           @map("article_id")
+  tagId     Int              @map("tag_id")
+  article   PortfolioArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  tag       Tag              @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([articleId, tagId])
+  @@index([tagId])
+  @@map("portfolio_article_tags")
+}

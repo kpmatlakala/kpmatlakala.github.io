@@ -18,6 +18,7 @@ import { usePortfolioData } from "@/lib/portfolio-context";
 import type { GetServerSideProps } from "next";
 import type { Article } from "@/lib/articles";
 import type { PortfolioData } from "@/lib/portfolio-data";
+import { getPortalOrigins, isOriginHost } from "@/lib/portal-origins";
 
 const WorkAndWritingPage = dynamic(
   () => import("@/pages/work-and-writing"),
@@ -35,6 +36,7 @@ interface HomePageProps {
   isWorkAndWritingSubdomain: boolean;
   isAdminSubdomain: boolean;
   portfolioData: PortfolioData;
+  portfolioVersion: number | null;
   articles: Article[];
   adminName: string;
 }
@@ -43,6 +45,7 @@ export default function HomePage({
   isWorkAndWritingSubdomain,
   isAdminSubdomain,
   portfolioData,
+  portfolioVersion,
   articles,
   adminName,
 }: HomePageProps) {
@@ -55,6 +58,7 @@ export default function HomePage({
     return (
       <AdminDashboard
         portfolioData={portfolioData}
+        portfolioVersion={portfolioVersion}
         articles={articles}
         adminName={adminName}
       />
@@ -160,10 +164,11 @@ export const getServerSideProps: GetServerSideProps<
     hostname === "blogs.127.0.0.1" ||
     hostname === "blogs.kpmatlakala.co.za" ||
     hostname === "www.blogs.kpmatlakala.co.za";
-  const isAdminSubdomain =
-    hostname === "admin.localhost" ||
-    hostname === "admin.127.0.0.1" ||
-    hostname === "admin.kpmatlakala.co.za";
+  const { admin, auth } = getPortalOrigins();
+  if (isOriginHost(req.headers.host, auth)) {
+    return { redirect: { destination: auth + "/login", permanent: false } };
+  }
+  const isAdminSubdomain = isOriginHost(req.headers.host, admin);
   let adminName = "";
   if (isAdminSubdomain) {
     const { getServerSession } = await import("next-auth/next");
@@ -172,7 +177,7 @@ export const getServerSideProps: GetServerSideProps<
     if (!session) {
       return {
         redirect: {
-          destination: "/admin/login?callbackUrl=%2F",
+          destination: auth + "/login",
           permanent: false,
         },
       };
@@ -181,7 +186,11 @@ export const getServerSideProps: GetServerSideProps<
   }
 
   const contentStore = await import("@/lib/content-store");
-  const portfolioData = await contentStore.getPortfolioData();
+  const snapshot = await contentStore.getPortfolioSnapshot();
+  const { getPublicPortfolioData } = await import("@/lib/public-portfolio");
+  const portfolioData = isAdminSubdomain
+    ? snapshot.content
+    : getPublicPortfolioData(snapshot.content);
   const articles = isWorkAndWritingSubdomain
     ? await contentStore.getPublishedArticles()
     : isAdminSubdomain
@@ -193,6 +202,7 @@ export const getServerSideProps: GetServerSideProps<
       isWorkAndWritingSubdomain,
       isAdminSubdomain,
       portfolioData,
+      portfolioVersion: isAdminSubdomain ? snapshot.version : null,
       articles,
       adminName,
     },

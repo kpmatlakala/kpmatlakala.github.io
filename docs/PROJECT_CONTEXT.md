@@ -3,10 +3,22 @@
 ## Purpose and positioning
 
 This repository is the code and approved-content source for Kabelo Peter
-Matlakala's professional portfolio. The existing committed profile positions
-him around software engineering, full-stack development, technical project
-coordination, and Agile practice. Portfolio sections also present education,
-experience, projects, skills, services, and professional writing.
+Matlakala's professional portfolio. The product vision is a self-managed
+professional portfolio CMS and visual site builder that will eventually let
+the maintainer manage the complete portfolio without editing application
+source code.
+
+The current application is an early content-management experience, not yet a
+complete CMS or visual site builder. Its implemented content editor and
+limitations are described in [docs/ADMIN_DASHBOARD.md](ADMIN_DASHBOARD.md)
+and [docs/ARCHITECTURE.md](ARCHITECTURE.md). Proposed work is tracked in
+[docs/PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md); roadmap items are not current
+capabilities.
+
+The existing committed profile positions Kabelo around software engineering,
+full-stack development, technical project coordination, and Agile practice.
+Portfolio sections also present education, experience, projects, skills,
+services, and professional writing.
 
 The maintainer's project brief identifies Kabelo Peter Matlakala as the founder
 of Ebullient Theory and Assistant Director at The Data Science Academy. It also
@@ -31,6 +43,28 @@ coordination, facilitation, and QCTO accreditation application guidance.
 
 Ask the maintainer when a requested public claim is ambiguous. Do not invent
 credentials, organizational relationships, outcomes, or endorsements.
+
+## Product scope
+
+The intended product includes:
+
+- A portfolio CMS for profile and professional positioning, experience,
+  education, skills, services, projects, testimonials, contact details, and
+  section ordering, visibility, and custom sections.
+- A blog CMS for creating, editing, searching, managing drafts and published
+  articles, previews, and public Work & Writing pages.
+- A visual site builder for reusable header and footer templates, navigation
+  and branding, supported page sections, supported visual themes, previews,
+  and saving configurations through the admin portal.
+- Neon Postgres storage through Prisma for editable portfolio content and
+  articles. Existing local JSON files are not imported automatically; review
+  content before any deliberate migration.
+
+The current implementation supports some portfolio content editing, section
+layout, custom text sections, and basic article management. It does not yet
+provide header/footer template selection, a visual design preview workflow,
+admin-managed theme configuration, or draft article previews. Do not describe
+planned functionality as shipped.
 
 ## Privacy
 

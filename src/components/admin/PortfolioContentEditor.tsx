@@ -14,6 +14,7 @@ import {
 import { useEffect, useRef, useState, type ComponentType } from "react";
 
 import type { PortfolioData } from "@/lib/portfolio-data";
+import { HEADER_TEMPLATES, resolveHeaderTemplate } from "@/lib/header-templates";
 
 type PathPart = string | number;
 
@@ -312,7 +313,7 @@ function getSections(content: PortfolioData): ContentSection[] {
     {
       group: "Site basics",
       title: "Header & navigation",
-      description: "Logo, navigation links, and quick-access menu labels.",
+      description: "Header template, logo, navigation links, and quick-access menu labels.",
       path: ["settings", "siteCopy", "header"],
       value: copy.header,
     },
@@ -594,6 +595,31 @@ export function PortfolioContentEditor({
                 ))}
               </nav>
               <section className="min-h-0 overflow-y-auto p-5 sm:p-6">
+                {selectedSection.title === "Header & navigation" && (
+                  <div className="mb-6 space-y-2 rounded-lg border border-border bg-background p-4">
+                    <label htmlFor="header-template" className="text-sm font-semibold">
+                      Header template
+                    </label>
+                    <select
+                      id="header-template"
+                      value={resolveHeaderTemplate(content.settings.headerTemplate)}
+                      onChange={(event) => onChange(
+                        ["settings", "headerTemplate"],
+                        resolveHeaderTemplate(event.target.value)
+                      )}
+                      className={fieldClass}
+                    >
+                      {HEADER_TEMPLATES.map((template) => (
+                        <option key={template.id} value={template.id}>{template.label}</option>
+                      ))}
+                    </select>
+                    <p className="text-xs text-muted-foreground">
+                      {HEADER_TEMPLATES.find((template) =>
+                        template.id === resolveHeaderTemplate(content.settings.headerTemplate)
+                      )?.description}
+                    </p>
+                  </div>
+                )}
                 <ContentValueEditor
                   label={selectedSection.title}
                   path={selectedSection.path}
@@ -750,7 +776,7 @@ function WebsiteSectionManager({
           <div className="flex flex-wrap gap-2">
             {[
               { title: "Profile", description: "Identity, contact details, and social links." },
-              { title: "Header & navigation", description: "Logo, navigation, and menu labels." },
+              { title: "Header & navigation", description: "Template, logo, navigation, and menu labels." },
               { title: "Projects & writing page", description: "Copy and labels for the separate projects and articles page." },
               { title: "Project placement", description: "Choose whether projects appear on the main website or blogs page." },
             ].map(({ title, description }) => (

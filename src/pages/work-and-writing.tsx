@@ -193,10 +193,11 @@ export const getServerSideProps: GetServerSideProps<
   const { getPortfolioData, getPublishedArticles } = await import(
     "@/lib/content-store"
   );
+  const { getPublicPortfolioData } = await import("@/lib/public-portfolio");
   const [portfolioData, articles] = await Promise.all([
     getPortfolioData(),
     getPublishedArticles(),
   ]);
 
-  return { props: { portfolioData, articles } };
+  return { props: { portfolioData: getPublicPortfolioData(portfolioData), articles } };
 };

@@ -27,6 +27,7 @@ import { PortfolioContentEditor } from "@/components/admin/PortfolioContentEdito
 
 interface AdminDashboardProps {
   portfolioData: PortfolioData;
+  portfolioVersion: number | null;
   articles: Article[];
   adminName: string;
 }
@@ -103,10 +104,12 @@ function setValueAtPath(
 
 export function AdminDashboard({
   portfolioData,
+  portfolioVersion,
   articles,
   adminName,
 }: AdminDashboardProps) {
   const [siteContent, setSiteContent] = useState(portfolioData);
+  const [contentVersion, setContentVersion] = useState(portfolioVersion);
   const [contentJson, setContentJson] = useState(
     JSON.stringify(portfolioData, null, 2)
   );
@@ -207,14 +210,16 @@ export function AdminDashboard({
       const response = await fetch("/api/admin/site-content", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(content),
+        body: JSON.stringify({ content, version: contentVersion }),
       });
       if (!response.ok) {
         throw new Error(await readApiError(response));
       }
       const result = (await response.json()) as {
         content: PortfolioData;
+        version: number;
       };
+      setContentVersion(result.version);
       setSiteContent(result.content);
       const normalizedJson = JSON.stringify(result.content, null, 2);
       setContentJson(normalizedJson);
