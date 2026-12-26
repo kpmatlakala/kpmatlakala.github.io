@@ -1,7 +1,11 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { getPortfolioSnapshot, savePortfolioData } from "@/lib/content-store";
+import {
+  getPortfolioSnapshot,
+  PortfolioSaveStartTimeout,
+  savePortfolioData,
+} from "@/lib/content-store";
 import { isPortfolioData } from "@/lib/portfolio-validation";
 
 export default async function handler(
@@ -38,6 +42,12 @@ export default async function handler(
       }
       return response.status(200).json({ success: true, ...saved });
     } catch (error) {
+      if (error instanceof PortfolioSaveStartTimeout) {
+        console.warn("Timed out starting the portfolio save transaction");
+        return response.status(503).json({
+          error: "The database took too long to respond. Your changes are still in the editor. Try saving again.",
+        });
+      }
       console.error("Failed to save portfolio content", error);
       return response.status(500).json({ error: "Unable to save site content" });
     }

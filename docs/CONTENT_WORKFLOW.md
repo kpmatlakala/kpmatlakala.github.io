@@ -27,7 +27,7 @@ Committed portfolio defaults live in `src/lib/constants.ts` as
 
 The admin editor saves portfolio values in normalized tables in the linked
 database; `portfolio_site_content` tracks the singleton version and update
-time. Flexible layout and site-copy settings are JSONB. The content store uses
+time. Navigation and sections use ordered rows. Flexible copy uses JSONB. The content store uses
 committed defaults when no portfolio row exists and fills missing settings in
 saved documents. Admin edits do not update `src/lib/constants.ts` or GitHub
 and are not a substitute for review or Git approval. Copy only explicitly
@@ -78,8 +78,9 @@ is no saved visual preview/draft configuration. See
 ## Database migrations
 
 Schema changes must use reviewed Prisma migrations. The relational tables
-preserve the existing portfolio API document shape; only flexible settings
-and site copy remain JSONB. Use
+preserve the existing portfolio API document shape. Each portfolio save
+also writes a private JSONB revision. History includes hidden content and
+is separate from publishing or reverting a snapshot. Use
 `DATABASE_URL_UNPOOLED` with a direct connection for migration
 commands, and work on a development branch before production. Existing
 `.local-data/articles.json` is not imported. Review and approve content before

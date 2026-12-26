@@ -4,7 +4,7 @@ import { HEADER_TEMPLATE_IDS } from "@/lib/header-templates";
 
 const skillSchema = z.object({
   name: z.string(),
-  level: z.number().min(0).max(100),
+  level: z.number().int().min(0).max(100),
   tools: z.array(z.string()),
   visible: z.boolean().optional(),
 }).strip();
@@ -49,7 +49,7 @@ const portfolioDataSchema = z
     education: z.array(
       z
         .object({
-          id: z.number(),
+          id: z.int32(),
           degree: z.string().optional(),
           course: z.string().optional(),
           institution: z.string(),
@@ -63,7 +63,7 @@ const portfolioDataSchema = z
     projects: z.array(
       z
         .object({
-          id: z.number(),
+          id: z.int32(),
           title: z.string(),
           category: z.string(),
           description: z.string(),
@@ -81,7 +81,7 @@ const portfolioDataSchema = z
     experience: z.array(
       z
         .object({
-          id: z.number(),
+          id: z.int32(),
           company: z.string(),
           location: z.string(),
           position: z.string(),
@@ -96,7 +96,7 @@ const portfolioDataSchema = z
     testimonials: z.array(
       z
         .object({
-          id: z.number(),
+          id: z.int32(),
           name: z.string(),
           role: z.string(),
           image: z.string(),
@@ -108,7 +108,7 @@ const portfolioDataSchema = z
     services: z.array(
       z
         .object({
-          id: z.number(),
+          id: z.int32(),
           title: z.string(),
           description: z.string(),
           features: z.array(z.string()),
@@ -260,7 +260,21 @@ const portfolioDataSchema = z
       .strip()
       .optional(),
   })
-  .strip();
+  .strip()
+  .superRefine((data, context) => {
+    const unique = (values: (number | string)[], path: string[]) => {
+      if (new Set(values).size !== values.length) {
+        context.addIssue({ code: "custom", path, message: "Duplicate portfolio identifier" });
+      }
+    };
+    for (const key of ["education", "projects", "experience", "testimonials", "services"] as const) {
+      unique(data[key].map((item) => item.id), [key]);
+    }
+    const settings = data.settings;
+    unique(settings?.sectionOrder ?? [], ["settings", "sectionOrder"]);
+    unique(settings?.hiddenSections ?? [], ["settings", "hiddenSections"]);
+    unique(settings?.customSections?.map((item) => item.id) ?? [], ["settings", "customSections"]);
+  });
 
 export function isPortfolioData(value: unknown): value is PortfolioData {
   return portfolioDataSchema.safeParse(value).success;

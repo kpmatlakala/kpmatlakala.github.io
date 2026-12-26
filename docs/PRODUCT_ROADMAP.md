@@ -27,6 +27,12 @@ Implemented today:
 - Select Floating or Standard homepage headers and save the selection in the
   portfolio document.
 
+The CMS schema also provides private snapshots, draft storage, media
+metadata, documents, credentials, page metadata, article tags and covers,
+and optional footer and theme fields. These are storage capabilities. New
+editor controls and public rendering require explicit UI and API work.
+See [the database guide](../database/README.md).
+
 Not implemented today:
 
 - Reusable footer template catalogue and selector.
@@ -126,6 +132,6 @@ Resolve these with the maintainer before the corresponding implementation:
 Create a separate task for **footer template selection**. Inspect the current
 footer, its copy settings, the editor, validation, and the Prisma-backed
 content store. Agree on the initial footer layouts before implementing them.
-Reuse the portfolio settings document where appropriate and add tests for
+Use the existing nullable footer template field in portfolio settings and add tests for
 defaults, saved selections, and invalid or legacy settings. Keep this work
 separate from theme settings and visual previews.

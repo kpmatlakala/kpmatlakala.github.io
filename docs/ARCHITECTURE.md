@@ -93,8 +93,10 @@ mechanism; admin APIs continue to require a NextAuth session.
   and standard PostgreSQL connection strings are supported.
 - `src/lib/content-store.ts` stores profile, skills, education, projects,
   experience, testimonials, and services in normalized relational tables.
-  Ordered nested values are separate rows with position columns. Flexible
-  settings and site copy remain JSONB in `portfolio_settings`. Prisma reads
+  Ordered nested values are separate rows with position columns. Sections, navigation
+  and active image sources have their own tables. Flexible site copy remains
+  JSONB in `portfolio_settings`. Each portfolio save also appends a private
+  snapshot to `portfolio_revisions` in the same transaction. Prisma reads
   and writes these rows while preserving the existing portfolio document API
   shape. If no portfolio row exists, `PORTFOLIO_DATA` remains the fallback.
   Invalid stored portfolio data throws rather than silently falling back.
@@ -103,7 +105,9 @@ mechanism; admin APIs continue to require a NextAuth session.
 - `prisma/schema.prisma` defines the PostgreSQL models. Committed SQL
   migrations in `prisma/migrations/` manage schema changes; the app never
   creates or alters tables on a content request. The normalization migration
-  backfills a legacy JSONB record before removing that column. SQL CHECK
+  archives and backfills a legacy JSONB record before removing that column.
+  The CMS migration separates menus and layout from copy and prepares the
+  tables described in [the database guide](../database/README.md). SQL CHECK
   constraints not represented in Prisma are preserved in the migrations and
   fresh-database reference SQL.
 - Runtime queries use `DATABASE_URL`; Prisma migrations use direct

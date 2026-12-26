@@ -1,9 +1,10 @@
+import { isDeepStrictEqual } from "node:util";
 import { PORTFOLIO_DATA } from "@/lib/constants";
 import type { Article } from "@/lib/articles";
 import type { Prisma } from "@/generated/prisma/client";
 import { getDatabase } from "@/lib/database";
 import type { PortfolioData } from "@/lib/portfolio-data";
-import { isPortfolioData } from "@/lib/portfolio-validation";
+import { isPortfolioData, stripUnknownPortfolioFields } from "@/lib/portfolio-validation";
 import { normalizeStoredHeaderTemplate, resolveHeaderTemplate } from "@/lib/header-templates";
 
 type ArticleInput = Pick<
@@ -30,7 +31,12 @@ const portfolioInclude = {
       socialLinks: { orderBy: { position: "asc" } },
     },
   },
-  settings: true,
+  settings: {
+    include: {
+      sections: true,
+      navigation: { orderBy: { position: "asc" } },
+    },
+  },
   skillGroups: {
     orderBy: { position: "asc" },
     include: {
@@ -143,6 +149,105 @@ function withVisibility<T extends object>(value: T, visible: boolean | null) {
   return visible === null ? value : { ...value, visible };
 }
 
+type StoredSettings = NonNullable<PortfolioRecord["settings"]>;
+type SectionRow = StoredSettings["sections"][number];
+
+function readSettings(settings: StoredSettings | null) {
+  const defaults = PORTFOLIO_DATA.settings;
+  if (!settings) return defaults;
+  const ordered = (field: "position" | "hiddenPosition" | "customPosition") =>
+    settings.sections
+      .filter((row) => row[field] !== null)
+      .sort((a, b) => Number(a[field]) - Number(b[field]));
+  const copy = settings.siteCopy;
+  if (!copy || typeof copy !== "object" || Array.isArray(copy)) {
+    throw new Error("Invalid stored site copy");
+  }
+  const header = copy.header ?? {};
+  if (typeof header !== "object" || Array.isArray(header)) {
+    throw new Error("Invalid stored header copy");
+  }
+  return {
+    headerTemplate: settings.headerTemplate,
+    sectionOrder: ordered("position").map((row) => row.key),
+    hiddenSections: ordered("hiddenPosition").map((row) => row.key),
+    customSections: ordered("customPosition").map((row) =>
+      withVisibility({ id: row.key, title: row.title, body: row.body }, row.visible)
+    ),
+    projectLocations: {
+      main: settings.projectsOnHome ?? defaults.projectLocations.main,
+      blogs: settings.projectsOnWriting ?? defaults.projectLocations.blogs,
+    },
+    siteCopy: {
+      ...copy,
+      header: {
+        ...header,
+        navItems: settings.useDefaultNavigation
+          ? defaults.siteCopy.header.navItems
+          : settings.navigation.map(({ label, href, visible }) => ({ label, href, visible })),
+      },
+    },
+  };
+}
+
+function sectionRows(settings: PortfolioData["settings"]) {
+  const rows = new Map<string, SectionRow>();
+  function section(key: string) {
+    let row = rows.get(key);
+    if (!row) {
+      row = {
+        siteId: 1, key, position: null, hiddenPosition: null, customPosition: null,
+        title: null, body: null, visible: null,
+      };
+      rows.set(key, row);
+    }
+    return row;
+  }
+  settings.sectionOrder.forEach((key, index) => { section(key).position = index; });
+  settings.hiddenSections.forEach((key, index) => { section(key).hiddenPosition = index; });
+  settings.customSections.forEach(({ id, title, body, visible }, index) => {
+    Object.assign(section(id), { customPosition: index, title, body, visible: visible ?? null });
+  });
+  return [...rows.values()];
+}
+
+async function writeSettings(
+  transaction: Prisma.TransactionClient,
+  settings: PortfolioData["settings"],
+  previous?: PortfolioData["settings"]
+) {
+  const { navItems, ...header } = settings.siteCopy.header;
+  const fields = {
+    headerTemplate: settings.headerTemplate,
+    projectsOnHome: settings.projectLocations.main,
+    projectsOnWriting: settings.projectLocations.blogs,
+    useDefaultNavigation: false,
+    siteCopy: { ...settings.siteCopy, header },
+  };
+  // Preserve design fields outside the current editor's contract.
+  await transaction.portfolioSettings.upsert({
+    where: { siteId: 1 },
+    create: { siteId: 1, ...fields },
+    update: fields,
+  });
+  if (!isDeepStrictEqual(settings.sectionOrder, previous?.sectionOrder) ||
+      !isDeepStrictEqual(settings.hiddenSections, previous?.hiddenSections) ||
+      !isDeepStrictEqual(settings.customSections, previous?.customSections)) {
+    await transaction.portfolioSection.deleteMany({ where: { siteId: 1 } });
+    const sections = sectionRows(settings);
+    if (sections.length) await transaction.portfolioSection.createMany({ data: sections });
+  }
+  if (isDeepStrictEqual(navItems, previous?.siteCopy?.header?.navItems)) return;
+  await transaction.navigationItem.deleteMany({ where: { siteId: 1 } });
+  if (navItems.length) {
+    await transaction.navigationItem.createMany({
+      data: navItems.map(({ label, href, visible }, position) => ({
+        siteId: 1, position, label, href, visible,
+      })),
+    });
+  }
+}
+
 function mapPortfolioRecord(site: PortfolioRecord): unknown {
   const defaults = PORTFOLIO_DATA;
   const profile = site.profile
@@ -151,8 +256,8 @@ function mapPortfolioRecord(site: PortfolioRecord): unknown {
         title: site.profile.title,
         shortBio: site.profile.shortBio,
         bio: site.profile.bio,
-        profileImage: site.profile.profileImage,
-        bannerImage: site.profile.bannerImage,
+        profileImage: site.profile.profileImage ?? "",
+        bannerImage: site.profile.bannerImage ?? "",
         email: site.profile.email,
         phone: site.profile.phone,
         location: site.profile.location,
@@ -212,7 +317,7 @@ function mapPortfolioRecord(site: PortfolioRecord): unknown {
           title: project.title,
           category: project.category,
           description: project.description,
-          image: project.image,
+          image: project.image ?? "",
           year: project.year,
           tech: project.technologies.map((technology) => technology.name),
           status: project.status,
@@ -246,7 +351,7 @@ function mapPortfolioRecord(site: PortfolioRecord): unknown {
           id: testimonial.id,
           name: testimonial.name,
           role: testimonial.role,
-          image: testimonial.image,
+          image: testimonial.image ?? "",
           quote: testimonial.quote,
         },
         testimonial.visible
@@ -263,206 +368,166 @@ function mapPortfolioRecord(site: PortfolioRecord): unknown {
         service.visible
       )
     ),
-    settings: {
-      headerTemplate: site.settings?.headerTemplate ?? defaults.settings.headerTemplate,
-      sectionOrder: site.settings?.sectionOrder ?? defaults.settings.sectionOrder,
-      hiddenSections:
-        site.settings?.hiddenSections ?? defaults.settings.hiddenSections,
-      customSections:
-        site.settings?.customSections ?? defaults.settings.customSections,
-      projectLocations:
-        site.settings?.projectLocations ?? defaults.settings.projectLocations,
-      siteCopy: site.settings?.siteCopy ?? defaults.settings.siteCopy,
-    },
+    settings: readSettings(site.settings),
   };
 }
 
-async function replacePortfolioRows(
-  transaction: Prisma.TransactionClient,
-  content: PortfolioData
+async function writeSkills(
+  tx: Prisma.TransactionClient,
+  groups: PortfolioData["skills"]
 ) {
-  await transaction.portfolioProfile.deleteMany({ where: { siteId: 1 } });
-  await transaction.skillCategory.deleteMany({ where: { siteId: 1 } });
-  await transaction.educationEntry.deleteMany({ where: { siteId: 1 } });
-  await transaction.portfolioProject.deleteMany({ where: { siteId: 1 } });
-  await transaction.experienceEntry.deleteMany({ where: { siteId: 1 } });
-  await transaction.testimonial.deleteMany({ where: { siteId: 1 } });
-  await transaction.portfolioService.deleteMany({ where: { siteId: 1 } });
-  await transaction.portfolioSettings.deleteMany({ where: { siteId: 1 } });
+  await tx.skillCategory.deleteMany({ where: { siteId: 1 } });
+  if (!groups.length) return;
 
-  await transaction.portfolioProfile.create({
-    data: {
-      siteId: 1,
-      ...content.profile,
-      stats: {
-        create: content.profile.stats.map((stat, position) => ({
-          ...stat,
-          position,
-          visible: stat.visible ?? null,
-        })),
-      },
-      socialLinks: {
-        create: content.profile.socialLinks.map((link, position) => ({
-          ...link,
-          position,
-          visible: link.visible ?? null,
-        })),
-      },
-    },
+  // PostgreSQL need not return inserted rows in input order. Match by saved positions.
+  const categories = await tx.skillCategory.createManyAndReturn({
+    data: groups.map(({ category, visible }, position) => ({
+      siteId: 1, position, category, visible: visible ?? null,
+    })),
+    select: { id: true, position: true },
   });
-
-  for (const [position, group] of content.skills.entries()) {
-    await transaction.skillCategory.create({
-      data: {
-        siteId: 1,
-        position,
-        category: group.category,
-        visible: group.visible ?? null,
-        skills: {
-          create: group.skills.map((skill, skillPosition) => ({
-            position: skillPosition,
-            name: skill.name,
-            level: skill.level,
-            visible: skill.visible ?? null,
-            tools: {
-              create: skill.tools.map((name, toolPosition) => ({
-                name,
-                position: toolPosition,
-              })),
-            },
-          })),
-        },
-      },
-    });
-  }
-
-  for (const [position, entry] of content.education.entries()) {
-    await transaction.educationEntry.create({
-      data: {
-        id: entry.id,
-        siteId: 1,
-        position,
-        degree: entry.degree ?? null,
-        course: entry.course ?? null,
-        institution: entry.institution,
-        duration: entry.duration,
-        location: entry.location,
-        description: entry.description,
-        visible: entry.visible ?? null,
-      },
-    });
-  }
-
-  for (const [position, project] of content.projects.entries()) {
-    await transaction.portfolioProject.create({
-      data: {
-        id: project.id,
-        siteId: 1,
-        position,
-        title: project.title,
-        category: project.category,
-        description: project.description,
-        image: project.image,
-        year: project.year,
-        status: project.status,
-        liveUrl: project.liveUrl ?? null,
-        githubUrl: project.githubUrl ?? null,
-        featured: project.featured,
-        visible: project.visible ?? null,
-        technologies: {
-          create: project.tech.map((name, technologyPosition) => ({
-            name,
-            position: technologyPosition,
-          })),
-        },
-      },
-    });
-  }
-
-  for (const [position, entry] of content.experience.entries()) {
-    await transaction.experienceEntry.create({
-      data: {
-        id: entry.id,
-        siteId: 1,
-        position,
-        company: entry.company,
-        location: entry.location,
-        positionName: entry.position,
-        duration: entry.duration,
-        type: entry.type,
-        description: entry.description,
-        visible: entry.visible ?? null,
-        achievements: {
-          create: entry.achievements.map((description, achievementPosition) => ({
-            description,
-            position: achievementPosition,
-          })),
-        },
-      },
-    });
-  }
-
-  for (const [position, testimonial] of content.testimonials.entries()) {
-    await transaction.testimonial.create({
-      data: {
-        id: testimonial.id,
-        siteId: 1,
-        position,
-        name: testimonial.name,
-        role: testimonial.role,
-        image: testimonial.image,
-        quote: testimonial.quote,
-        visible: testimonial.visible ?? null,
-      },
-    });
-  }
-
-  for (const [position, service] of content.services.entries()) {
-    await transaction.portfolioService.create({
-      data: {
-        id: service.id,
-        siteId: 1,
-        position,
-        title: service.title,
-        description: service.description,
-        visible: service.visible ?? null,
-        features: {
-          create: service.features.map((label, featurePosition) => ({
-            label,
-            position: featurePosition,
-          })),
-        },
-      },
-    });
-  }
-
-  const settings = content.settings;
-  const sectionOrder: Prisma.InputJsonValue = JSON.parse(
-    JSON.stringify(settings.sectionOrder)
+  const byCategory = new Map(categories.map(({ id, position }) => [id, groups[position]]));
+  const skills = categories.flatMap(({ id, position: groupPosition }) =>
+    groups[groupPosition].skills.map(({ name, level, visible }, position) => ({
+      categoryId: id, position, name, level, visible: visible ?? null,
+    }))
   );
-  const hiddenSections: Prisma.InputJsonValue = JSON.parse(
-    JSON.stringify(settings.hiddenSections)
-  );
-  const customSections: Prisma.InputJsonValue = JSON.parse(
-    JSON.stringify(settings.customSections)
-  );
-  const projectLocations: Prisma.InputJsonValue = JSON.parse(
-    JSON.stringify(settings.projectLocations)
-  );
-  const siteCopy: Prisma.InputJsonValue = JSON.parse(
-    JSON.stringify(settings.siteCopy)
-  );
-  await transaction.portfolioSettings.create({
-    data: {
-      siteId: 1,
-      headerTemplate: settings.headerTemplate,
-      sectionOrder,
-      hiddenSections,
-      customSections,
-      projectLocations,
-      siteCopy,
-    },
+  if (!skills.length) return;
+  const inserted = await tx.portfolioSkill.createManyAndReturn({
+    data: skills,
+    select: { id: true, categoryId: true, position: true },
   });
+  const tools = inserted.flatMap(({ id, categoryId, position: skillPosition }) => {
+    const group = byCategory.get(categoryId);
+    if (!group) throw new Error("Missing category for a saved skill");
+    return group.skills[skillPosition].tools.map((name, position) => ({
+      skillId: id, position, name,
+    }));
+  });
+  if (tools.length) await tx.skillTool.createMany({ data: tools });
+}
+
+async function writeProfile(
+  tx: Prisma.TransactionClient,
+  profile: PortfolioData["profile"],
+  previous?: PortfolioData["profile"]
+) {
+  const { stats, socialLinks, ...details } = profile;
+  const fields = {
+    ...details,
+    profileImage: details.profileImage || null,
+    bannerImage: details.bannerImage || null,
+  };
+  await tx.portfolioProfile.upsert({
+    where: { siteId: 1 },
+    create: { siteId: 1, ...fields },
+    update: fields,
+  });
+  if (!isDeepStrictEqual(stats, previous?.stats)) {
+    await tx.profileStat.deleteMany({ where: { profileId: 1 } });
+    if (stats.length) await tx.profileStat.createMany({
+      data: stats.map((stat, position) => ({ ...stat, profileId: 1, position, visible: stat.visible ?? null })),
+    });
+  }
+  if (!isDeepStrictEqual(socialLinks, previous?.socialLinks)) {
+    await tx.socialLink.deleteMany({ where: { profileId: 1 } });
+    if (socialLinks.length) await tx.socialLink.createMany({
+      data: socialLinks.map((link, position) => ({ ...link, profileId: 1, position, visible: link.visible ?? null })),
+    });
+  }
+}
+
+function mediaSources(content: PortfolioData) {
+  return new Set([
+    content.profile.profileImage,
+    content.profile.bannerImage,
+    content.settings?.siteCopy?.header?.resumeHref,
+    ...content.projects.map((item) => item.image),
+    ...content.testimonials.map((item) => item.image),
+  ].filter(Boolean));
+}
+
+async function writePortfolioChanges(
+  tx: Prisma.TransactionClient,
+  content: PortfolioData,
+  previous?: PortfolioData
+) {
+  const known = previous && mediaSources(previous);
+  const sources = [...mediaSources(content)].filter((source) => !known?.has(source));
+  if (sources.length) {
+    await tx.mediaAsset.createMany({
+      data: sources.map((source) => ({ source })),
+      skipDuplicates: true,
+    });
+  }
+
+  if (!isDeepStrictEqual(content.profile, previous?.profile)) {
+    await writeProfile(tx, content.profile, previous?.profile);
+  }
+  if (!isDeepStrictEqual(content.skills, previous?.skills)) {
+    await writeSkills(tx, content.skills);
+  }
+  if (!isDeepStrictEqual(content.education, previous?.education)) {
+    await tx.educationEntry.deleteMany({ where: { siteId: 1 } });
+    if (content.education.length) await tx.educationEntry.createMany({
+      data: content.education.map((entry, position) => ({
+        ...entry, siteId: 1, position, degree: entry.degree ?? null,
+        course: entry.course ?? null, visible: entry.visible ?? null,
+      })),
+    });
+  }
+  if (!isDeepStrictEqual(content.projects, previous?.projects)) {
+    await tx.portfolioProject.deleteMany({ where: { siteId: 1 } });
+    const projects = content.projects.map((project, position) => ({
+      id: project.id, siteId: 1, position, title: project.title,
+      category: project.category, description: project.description,
+      image: project.image || null, year: project.year, status: project.status,
+      liveUrl: project.liveUrl ?? null, githubUrl: project.githubUrl ?? null,
+      featured: project.featured, visible: project.visible ?? null,
+    }));
+    const technologies = content.projects.flatMap(({ id, tech }) =>
+      tech.map((name, position) => ({ projectId: id, position, name }))
+    );
+    if (projects.length) await tx.portfolioProject.createMany({ data: projects });
+    if (technologies.length) await tx.projectTechnology.createMany({ data: technologies });
+  }
+  if (!isDeepStrictEqual(content.experience, previous?.experience)) {
+    await tx.experienceEntry.deleteMany({ where: { siteId: 1 } });
+    const experiences = content.experience.map((entry, position) => ({
+      id: entry.id, siteId: 1, position, company: entry.company, location: entry.location,
+      positionName: entry.position, duration: entry.duration, type: entry.type,
+      description: entry.description, visible: entry.visible ?? null,
+    }));
+    const achievements = content.experience.flatMap((entry) =>
+      entry.achievements.map((description, position) => ({
+        experienceId: entry.id, position, description,
+      }))
+    );
+    if (experiences.length) await tx.experienceEntry.createMany({ data: experiences });
+    if (achievements.length) await tx.experienceAchievement.createMany({ data: achievements });
+  }
+  if (!isDeepStrictEqual(content.testimonials, previous?.testimonials)) {
+    await tx.testimonial.deleteMany({ where: { siteId: 1 } });
+    if (content.testimonials.length) await tx.testimonial.createMany({
+      data: content.testimonials.map((item, position) => ({
+        ...item, siteId: 1, position, image: item.image || null, visible: item.visible ?? null,
+      })),
+    });
+  }
+  if (!isDeepStrictEqual(content.services, previous?.services)) {
+    await tx.portfolioService.deleteMany({ where: { siteId: 1 } });
+    const services = content.services.map(({ id, title, description, visible }, position) => ({
+      id, siteId: 1, position, title, description, visible: visible ?? null,
+    }));
+    const features = content.services.flatMap((service) =>
+      service.features.map((label, position) => ({ serviceId: service.id, position, label }))
+    );
+    if (services.length) await tx.portfolioService.createMany({ data: services });
+    if (features.length) await tx.serviceFeature.createMany({ data: features });
+  }
+  // Always persist the resolved header, even if a retired database value
+  // fell back to the same selection as the revision. Lists are diffed separately.
+  await writeSettings(tx, content.settings, previous?.settings);
 }
 
 export async function getPortfolioSnapshot(): Promise<{
@@ -487,15 +552,24 @@ export async function getPortfolioData(): Promise<PortfolioData> {
   return (await getPortfolioSnapshot()).content;
 }
 
+export class PortfolioSaveStartTimeout extends Error {
+  constructor(cause: unknown) {
+    super("Timed out starting the portfolio save transaction", { cause });
+    this.name = "PortfolioSaveStartTimeout";
+  }
+}
+
 export async function savePortfolioData(
   content: PortfolioData,
   expectedVersion: number | null
 ) {
-  const normalizedContent = addContentDefaults(content);
-  const updatedAt = new Date().toISOString();
+  const normalizedContent = addContentDefaults(stripUnknownPortfolioFields(content));
   const db = getDatabase();
+  let started = false;
   try {
     return await db.$transaction(async (transaction) => {
+      started = true;
+      const updatedAt = new Date().toISOString();
       let nextVersion: number;
       if (expectedVersion === null) {
         await transaction.portfolioSiteContent.create({
@@ -511,10 +585,29 @@ export async function savePortfolioData(
         nextVersion = expectedVersion + 1;
       }
 
-      await replacePortfolioRows(transaction, normalizedContent);
+      // The version guard above serializes writers. Only trust the server's
+      // snapshot for that exact base version, never a client-supplied diff.
+      const base = expectedVersion === null ? null : await transaction.portfolioRevision.findUnique({
+        where: { siteId_version: { siteId: 1, version: expectedVersion } },
+        select: { snapshot: true },
+      });
+      const previous = base && isPortfolioData(base.snapshot) ? base.snapshot : undefined;
+      await writePortfolioChanges(transaction, normalizedContent, previous);
+      await transaction.portfolioRevision.create({
+        data: {
+          siteId: 1,
+          version: nextVersion,
+          snapshot: JSON.parse(JSON.stringify(normalizedContent)) as Prisma.InputJsonValue,
+        },
+      });
       return { content: normalizedContent, version: nextVersion };
-    });
+    }, { maxWait: 15_000, timeout: 30_000 });
   } catch (error) {
+    // P2028 also covers failures after starting. Only a missed start is safe to retry here.
+    if (!started && typeof error === "object" && error !== null &&
+        "code" in error && error.code === "P2028") {
+      throw new PortfolioSaveStartTimeout(error);
+    }
     if (expectedVersion === null && isUniqueViolation(error)) return null;
     throw error;
   }

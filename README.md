@@ -58,8 +58,8 @@ The app requires a Node.js server for server-rendered pages and API routes.
 Static-only hosting cannot run the admin API or database queries.
 
 The admin dashboard stores normalized portfolio content and articles in the
-linked Neon Postgres branch through Prisma; flexible site settings remain
-JSONB. Schema changes are managed through reviewed Prisma migrations; the app
+linked Neon Postgres branch through Prisma. Navigation and sections use
+ordered rows. Flexible site copy and private revisions use JSONB. Schema changes are managed through reviewed Prisma migrations; the app
 does not create database tables at runtime. A verified development database
 can be seeded from `.local-data/portfolio.json` with
 `npm run portfolio:import -- --confirm-import`. The importer validates the
@@ -90,6 +90,10 @@ npm run build
 Pull requests into `dev` and pushes to `dev` run these checks in GitHub Actions
 after installing dependencies with `npm ci`. Report only checks that actually
 ran and include their results.
+
+If migration `20261223000000_normalize_portfolio_content` failed at
+`site_id`, follow [the recovery guide](database/README.md#recover-the-failed-normalization-migration)
+before retrying.
 
 ## Deployment
 

@@ -1,3 +1,4 @@
+import { config } from "dotenv";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { getDatabase } from "@/lib/database";
@@ -11,6 +12,7 @@ async function main() {
     );
   }
 
+  config({ path: [".env.local", ".env"] });
   const sourcePath = resolve(process.cwd(), ".local-data", "portfolio.json");
   const source = JSON.parse(await readFile(sourcePath, "utf8")) as unknown;
   if (!isPortfolioData(source)) {

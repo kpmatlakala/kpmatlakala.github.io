@@ -1,3 +1,20 @@
+BEGIN;
+LOCK TABLE "portfolio_site_content" IN ACCESS EXCLUSIVE MODE;
+
+-- Preserve the exact legacy document, including fields outside today's editor.
+CREATE TABLE "portfolio_revisions" (
+    "site_id" INTEGER NOT NULL,
+    "version" INTEGER NOT NULL,
+    "snapshot" JSONB NOT NULL,
+    "saved_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "portfolio_revisions_pkey" PRIMARY KEY ("site_id","version")
+);
+ALTER TABLE "portfolio_revisions" ADD CONSTRAINT "portfolio_revisions_site_id_fkey" FOREIGN KEY ("site_id") REFERENCES "portfolio_site_content"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+INSERT INTO "portfolio_revisions" ("site_id", "version", "snapshot")
+SELECT "id", "version", "content" FROM "portfolio_site_content";
+
 -- CreateTable
 CREATE TABLE "portfolio_profiles" (
     "site_id" INTEGER NOT NULL,
@@ -252,7 +269,7 @@ WHERE "content" ? 'profile';
 
 INSERT INTO "portfolio_profile_stats" ("profile_id", "position", "label", "value", "visible")
 SELECT
-    "site_id",
+    "site"."id",
     ("entry_order" - 1)::INTEGER,
     "entry" ->> 'label',
     "entry" ->> 'value',
@@ -478,7 +495,7 @@ INSERT INTO "portfolio_settings" (
 SELECT
     "id",
     COALESCE("content" #>> '{settings,headerTemplate}', 'floating'),
-    COALESCE("content" #> '{settings,sectionOrder}', '[]'::JSONB),
+    COALESCE("content" #> '{settings,sectionOrder}', '["hero","about","skills","education","projects","services","experience","contact","footer"]'::JSONB),
     COALESCE("content" #> '{settings,hiddenSections}', '[]'::JSONB),
     COALESCE("content" #> '{settings,customSections}', '[]'::JSONB),
     COALESCE("content" #> '{settings,projectLocations}', '{}'::JSONB),
@@ -549,3 +566,5 @@ ALTER TABLE "portfolio_skills"
 
 -- The legacy document is no longer authoritative after its normalized rows are created.
 ALTER TABLE "portfolio_site_content" DROP COLUMN "content";
+
+COMMIT;
