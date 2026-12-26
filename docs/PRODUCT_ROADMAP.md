@@ -127,11 +127,16 @@ Resolve these with the maintainer before the corresponding implementation:
 - Should legacy `.local-data/` files be imported, and which content has been
   reviewed and approved for that migration?
 
-## Next implementation task proposal
+## Recommended V1 implementation order
 
-Create a separate task for **footer template selection**. Inspect the current
-footer, its copy settings, the editor, validation, and the Prisma-backed
-content store. Agree on the initial footer layouts before implementing them.
-Use the existing nullable footer template field in portfolio settings and add tests for
-defaults, saved selections, and invalid or legacy settings. Keep this work
-separate from theme settings and visual previews.
+The [admin portal audit](ADMIN_PORTAL_AUDIT.md) covers all 28 models and
+gives acceptance criteria. Use the phases above as a feature inventory.
+For the next task, repair the public CV and work links in both hero layouts,
+then make the admin's public links follow the current environment. Preserve
+saved overrides and visibility controls. This task needs no schema change.
+
+Follow with article edit protection, private preview and revision recovery,
+then media and document selection. Build on those controls for credentials,
+article covers, tags and page metadata. Agree on footer designs and the
+relationship between site themes and visitor preferences before implementing
+the remaining visual builder phases.

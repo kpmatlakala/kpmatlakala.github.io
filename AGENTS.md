@@ -23,7 +23,8 @@ Approved admin edits are stored in PostgreSQL.
 - `src/lib/auth.ts`: NextAuth credentials authentication for the admin.
 - `docs/`: project, architecture, collaboration, and content guidance, plus
   existing admin guides.
-- `.github/workflows/ci.yml`: pull-request and `dev` push checks.
+- `.github/workflows/ci.yml`: checks for PRs into and pushes to `v1/dev`,
+  `dev` and `next-portfolio`.
 
 Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the routes, data flow,
 auth boundaries, and known limitations. Read
@@ -53,7 +54,8 @@ the admin selector, validation, public rendering and persistence tests.
    Search for existing patterns and related callers; do not infer behavior from
    filenames alone.
 3. Confirm the current branch and target branch. Work on a dedicated
-   `feature/*` or `fix/*` branch based on the latest `dev`.
+   `feature/*` or `fix/*` branch based on the latest fetched `origin/v1/dev`.
+   Target `v1/dev` for V1 task pull requests. Use the existing checkout.
 4. Preserve all existing work, including untracked and ignored local data.
    Never reset, clean, overwrite, or stash changes that are not yours. If
    existing changes conflict with the task, stop and ask the maintainer.
@@ -82,10 +84,11 @@ or deployment architecture. Record important architectural decisions in
 
 ## Branch and change safety
 
-- `dev` is the active integration branch; `next-portfolio` is the release
-  candidate; `main` is the stable release. Individual work belongs on
-  `feature/*` or `fix/*` branches and is proposed to `dev` by pull request.
-- Fetch and inspect remote state before basing work on `dev`. Do not overwrite
+- `v1/dev` is the active development branch. Promote reviewed work from
+  `v1/dev` to `dev` for integration and staging, then from `dev` to
+  `next-portfolio` for release review. A stable release to `main` needs
+  separate maintainer authorization. See [the workflow](docs/COLLABORATION.md).
+- Fetch and inspect remote state before basing work on `v1/dev`. Do not overwrite
   existing branches or uncommitted work.
 - Never force-push, merge, promote branches, or deploy unless the maintainer
   explicitly authorizes that operation. Do not assume one branch synchronizes

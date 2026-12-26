@@ -92,6 +92,20 @@ Article data is saved in the `portfolio_articles` table, separate from
 committed portfolio defaults. A database article save is not automatically
 synchronized to GitHub.
 
+## Current editing limitations
+
+- Website saves take effect immediately. Discard only restores the last
+  saved document in the current editor session.
+- Save article edits before opening another article, starting a new article
+  or leaving the page. The website change warning does not cover article text.
+- The dashboard's public links currently open the production domains. When
+  working locally, check `http://localhost:3000/` and
+  `http://blogs.localhost:3000/` directly.
+- The public page omits profile statistics, phone, location and short bio.
+  Changing a hero button label does not configure its destination.
+
+See the [V1 audit](ADMIN_PORTAL_AUDIT.md) for affected controls and next steps.
+
 ## Quality checks
 
 Before deploying admin or content changes, run:

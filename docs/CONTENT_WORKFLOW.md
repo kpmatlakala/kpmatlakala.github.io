@@ -23,7 +23,9 @@ Committed portfolio defaults live in `src/lib/constants.ts` as
 2. Update the committed default content and, when needed, the related types,
    validation schema, UI, and documentation in a focused task branch.
 3. Run TypeScript, lint, build, and any relevant manual rendering checks.
-4. Submit the change to `dev` for review; do not deploy it yourself.
+4. Open a task pull request against `v1/dev`. Follow the
+   [promotion process](COLLABORATION.md) for staging and release review.
+   Publishing CMS content and promoting Git branches are separate operations.
 
 The admin editor saves portfolio values in normalized tables in the linked
 database; `portfolio_site_content` tracks the singleton version and update

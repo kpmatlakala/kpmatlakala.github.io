@@ -14,12 +14,16 @@ Before contributing, read:
 - [Portfolio CMS and visual site builder roadmap](docs/PRODUCT_ROADMAP.md)
 - [Collaboration and branch workflow](docs/COLLABORATION.md)
 - [Approved content workflow](docs/CONTENT_WORKFLOW.md)
+- [V1 admin portal audit and priorities](docs/ADMIN_PORTAL_AUDIT.md)
 - [Admin dashboard guide](docs/ADMIN_DASHBOARD.md)
 - [Admin editor guide](docs/ADMIN_EDITOR_GUIDE.md)
 
 Start a new task by checking the worktree and current branch, reading the
 relevant source and documentation, and creating a dedicated `feature/*` or
-`fix/*` branch from the latest fetched `dev`. Preserve existing work and ask
+`fix/*` branch from the latest fetched `origin/v1/dev`. Open V1 task PRs
+against `v1/dev`. Reviewed changes flow from `v1/dev` to `dev` for staging,
+then to `next-portfolio` for release review. A stable release to `main`
+requires separate approval. Preserve existing work and ask
 the maintainer if it conflicts with the task. Do not force-push, merge, promote,
 or deploy without explicit authorization.
 
@@ -87,9 +91,11 @@ npm test
 npm run build
 ```
 
-Pull requests into `dev` and pushes to `dev` run these checks in GitHub Actions
-after installing dependencies with `npm ci`. Report only checks that actually
-ran and include their results.
+GitHub Actions runs Verify for pull requests targeting `v1/dev`, `dev` or
+`next-portfolio` and for pushes to each of those branches. It installs locked
+dependencies, checks types and lint, applies migrations to disposable
+PostgreSQL, runs the test suite, builds and exercises authenticated HTTP flows.
+See [the branch workflow](docs/COLLABORATION.md) for promotion steps.
 
 If migration `20261223000000_normalize_portfolio_content` failed at
 `site_id`, follow [the recovery guide](database/README.md#recover-the-failed-normalization-migration)

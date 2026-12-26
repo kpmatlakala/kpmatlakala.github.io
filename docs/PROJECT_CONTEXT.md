@@ -60,11 +60,11 @@ The intended product includes:
   articles. Existing local JSON files are not imported automatically; review
   content before any deliberate migration.
 
-The current implementation supports some portfolio content editing, section
-layout, custom text sections, and basic article management. It does not yet
-provide header/footer template selection, a visual design preview workflow,
-admin-managed theme configuration, or draft article previews. Do not describe
-planned functionality as shipped.
+The current editor supports portfolio content, section layout, custom text
+sections, article management and Floating or Standard headers. Footer template
+selection, design previews, site theme configuration and draft article previews
+are proposed. See the [V1 admin audit](ADMIN_PORTAL_AUDIT.md) for the current
+coverage of the database and the recommended implementation order.
 
 ## Privacy
 
