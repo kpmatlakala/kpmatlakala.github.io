@@ -2,30 +2,36 @@
 
 ## Purpose
 
-The admin dashboard provides a passcode-protected workspace for managing website
-content and published articles. It uses the existing NextAuth credentials
-session and the existing local JSON content store; it does not introduce a
-database or replace article APIs.
+The admin dashboard is an early self-management workspace for portfolio
+content and articles. The product vision is to eventually manage the complete
+portfolio without editing source code; the current dashboard does not yet
+provide every capability in that vision. It uses the existing NextAuth
+credentials session and stores content in the linked Neon Postgres branch
+through Prisma. Database storage does not automatically synchronize changes
+to GitHub or committed default content.
 
-## Main areas
+## Implemented functionality
 
 ### Website content
 
-Website content is managed through the guided visual editor:
+Website content is managed through the guided editor:
 
 - View portfolio overview counts.
 - Open the full content document.
 - Reorder, show, hide, add, edit, duplicate, or remove supported content.
 - Manage homepage section layout separately from individual field content.
-- Treat Profile and Header & navigation as locked site-wide settings rather than
-  reorderable homepage blocks.
+- Edit profile, header/navigation copy and links, page copy, and footer copy.
+- Select the Floating or Standard homepage header under Header & navigation.
+  Profile, Header & navigation, Projects & writing page, and Project placement
+  are site-wide settings rather than reorderable homepage blocks.
 - Create custom text sections alongside the built-in homepage templates.
 - Save changes explicitly.
 - Discard unsaved changes and restore the last successful save.
 - Access the validated raw JSON editor under Advanced.
 
-The save bar remains visible while editing. It indicates unsaved changes and
-shows the time of the latest successful save.
+The save bar indicates unsaved changes and shows the time of the latest
+successful save. A successful save updates the portfolio record in Neon; it
+does not update GitHub or the committed default content.
 
 ### Articles
 
@@ -34,27 +40,60 @@ The articles workspace provides:
 - Draft and published article counts.
 - A title/slug search field.
 - Status filters.
-- Article editing and creation.
-- Publish, draft, delete, and public-preview actions.
+- Article creation and editing of title, slug, summary, plain-text body, and
+  status.
+- Save-draft and publish actions, plus delete.
+- A public view link for published articles only.
 
 ## Data behavior
 
 Website edits update local React state and the raw JSON document first. Saving
-sends a `PUT` request to `/api/admin/site-content`. The API validates the
-document and writes `.local-data/portfolio.json` through the existing atomic
-local content store.
+sends a `PUT` request with the document and its version to
+`/api/admin/site-content`. The API validates the document and updates
+`portfolio_site_content` only if the version still matches.
 
 Article operations continue to use the existing `/api/admin/articles` routes
-and `.local-data/articles.json` storage.
+and store records in `portfolio_articles` through Prisma. Neon enforces unique
+slugs across concurrent app instances.
+
+## Not currently implemented
+
+- Reusable footer template catalogue or footer template selector.
+- Admin-managed saved site theme configuration. The visitor theme toggle stores
+  light/dark/system preference in that browser's `localStorage`.
+- A visual design preview or separate draft configuration.
+- Preview for unpublished/draft articles.
+- Automatic synchronization of local edits to GitHub.
+
+The header template selection shares the existing copy and navigation fields.
+Footer copy is editable without a footer template selector. Section
+visibility is presentational only and does not protect data included in public
+page props.
+
+## Planned product direction
+
+The CMS and visual site builder are intended to grow in phases. Header template
+selection is implemented using the existing portfolio settings document. Footer
+template selection is the next proposed task. See [docs/PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md)
+for the phased plan and decisions still needing maintainer input.
 
 ## Authentication
 
-Admin access uses the existing NextAuth credentials provider and session
-cookie. The passcode login page does not change authentication behavior or
-add a separate session system.
+For local development, open `http://admin.localhost:3000/`. Sign-in takes
+place at `http://auth.localhost:3000/login`, after which the browser returns to
+the admin dashboard. See [the routing guide](ARCHITECTURE.md#canonical-local-admin-routes)
+for the legacy route and production configuration.
+
+The sign-in form submits to the admin host, which verifies the passcode and
+issues a NextAuth session cookie. Attempts are throttled using shared database
+counters. See [the database guide](../database/README.md) for limits and
+trusted-proxy configuration.
 
 ## Public visibility
 
 Repeatable content and section layout use `visible` or visibility settings.
-Hidden content remains in local data for reversible restoration. The public
-site filters hidden items during rendering.
+Hidden content remains in the database for reversible restoration. The public
+site filters hidden items during rendering, but hidden content is not private.
+Public page props exclude hidden records and unknown fields. Authenticated
+admins receive the full content document. Committed defaults are public in
+Git and the client bundle. Never commit private information.

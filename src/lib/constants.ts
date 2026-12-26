@@ -1,3 +1,5 @@
+import { DEFAULT_HEADER_TEMPLATE, type HeaderTemplateId } from "@/lib/header-templates";
+
 // lib/constants.ts - Central data store
 export const PORTFOLIO_DATA = {
   profile: {
@@ -502,6 +504,7 @@ export const PORTFOLIO_DATA = {
     },
   ],
   settings: {
+    headerTemplate: DEFAULT_HEADER_TEMPLATE as HeaderTemplateId,
     sectionOrder: [
       "hero",
       "about",

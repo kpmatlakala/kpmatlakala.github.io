@@ -15,13 +15,27 @@ jobs:
   verify:
     name: Verify
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: portfolio_test
+          POSTGRES_PASSWORD: local_test_only
+          POSTGRES_DB: portfolio_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U portfolio_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - name: Install dependencies
         run: npm ci
@@ -29,5 +43,19 @@ jobs:
         run: npx tsc --noEmit
       - name: Lint
         run: npm run lint
+      - name: Apply migrations to disposable test database
+        run: npm run prisma:migrate:deploy
+        env:
+          DATABASE_URL_UNPOOLED: postgresql://portfolio_test:local_test_only@localhost:5432/portfolio_test
+      - name: Test public projection and PostgreSQL operations
+        run: npm test
+        env:
+          RUN_DATABASE_TESTS: "1"
+          DATABASE_URL: postgresql://portfolio_test:local_test_only@localhost:5432/portfolio_test
       - name: Build
         run: npm run build
+      - name: Test authenticated HTTP flows on the disposable database
+        run: npm run test:http
+        env:
+          RUN_DATABASE_TESTS: "1"
+          DATABASE_URL: postgresql://portfolio_test:local_test_only@localhost:5432/portfolio_test

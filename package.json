@@ -6,10 +6,22 @@
     "dev": "next dev",
     "build": "next build --turbopack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "postinstall": "prisma generate",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate:dev": "prisma migrate dev",
+    "prisma:migrate:deploy": "prisma migrate deploy",
+    "portfolio:import": "node --import tsx scripts/import-portfolio.ts",
+    "test": "node --import tsx --test tests/public-portfolio.test.ts tests/database.test.ts tests/header-templates.test.ts",
+    "test:http": "node tests/http-smoke.mjs"
   },
   "dependencies": {
+    "@neon/config": "^1.18.1",
+    "@neon/env": "^2.1.30",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "clsx": "^2.1.1",
+    "dotenv": "^18.0.10",
     "lucide-react": "^0.544.0",
     "next": "^15.5.29",
     "next-auth": "^4.24.15",
@@ -30,7 +42,12 @@
     "eslint": "^9",
     "eslint-config-next": "15.5.3",
     "postcss": "^8.5.6",
+    "prisma": "^7.10.1",
     "tailwindcss": "^3.4.3",
+    "tsx": "^4.23.16",
     "typescript": "5.9.2"
+  },
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0"
   }
 }

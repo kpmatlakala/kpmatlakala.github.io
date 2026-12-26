@@ -2,10 +2,12 @@ import Head from "next/head";
 import Link from "next/link";
 import type { GetServerSideProps } from "next";
 import type { Article } from "@/lib/articles";
+import type { PortfolioData } from "@/lib/portfolio-data";
 import { usePortfolioData } from "@/lib/portfolio-context";
 
 interface ArticlePageProps {
   article: Article;
+  portfolioData: PortfolioData;
 }
 
 export default function ArticlePage({ article }: ArticlePageProps) {
@@ -56,10 +58,13 @@ export const getServerSideProps: GetServerSideProps<
   if (typeof slug !== "string") {
     return { notFound: true };
   }
-  const { getArticleBySlug } = await import("@/lib/content-store");
+  const { getArticleBySlug, getPortfolioData } = await import("@/lib/content-store");
+  const { getPublicPortfolioData } = await import("@/lib/public-portfolio");
   const article = await getArticleBySlug(slug);
   if (!article) {
     return { notFound: true };
   }
-  return { props: { article } };
+  return {
+    props: { article, portfolioData: getPublicPortfolioData(await getPortfolioData()) },
+  };
 };

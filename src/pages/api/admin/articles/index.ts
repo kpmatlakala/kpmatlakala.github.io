@@ -55,7 +55,7 @@ export default async function handler(
       if (!saved) {
         return response.status(409).json({ error: "That article slug is taken" });
       }
-      return response.status(200).json({ article });
+      return response.status(200).json({ article: saved });
     } catch (error) {
       console.error("Failed to save article", error);
       return response.status(500).json({ error: "Unable to save article" });
