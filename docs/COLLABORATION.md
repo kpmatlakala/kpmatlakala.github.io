@@ -10,16 +10,41 @@ committed content is authoritative for the public portfolio.
 
 ## Branches and pull requests
 
-- `dev` is the active integration branch.
-- `next-portfolio` is the release candidate.
-- `main` is the stable release.
-- Each task uses its own `feature/*` or `fix/*` branch, based on the latest
-  fetched `dev`.
-- Propose task branches to `dev` through a pull request. Include scope,
-  verification, relevant screenshots, risks, and follow-up work using the
-  repository pull request template.
-- Promote `dev` to `next-portfolio`, and then `next-portfolio` to `main`, only
-  through deliberate, reviewed Git operations authorized by the maintainer.
+| Source | Pull request target | Purpose |
+| --- | --- | --- |
+| Short-lived `feature/*` or `fix/*` | `v1/dev` | Develop and review V1 changes. |
+| `v1/dev` | `dev` | Integrate a reviewed set of changes for staging. |
+| `dev` | `next-portfolio` | Prepare the release candidate. |
+
+The stable branch `main` is outside the routine V1 cycle. Release to it only
+with separate maintainer authorization. Use the existing checkout for each
+task. For example, after confirming the working tree is ready, start a new
+task from the remote V1 tip with an unused branch name.
+
+```bash
+git status -sb
+git fetch origin
+git switch --no-track -c fix/portfolio-links origin/v1/dev
+```
+
+Select the PR base explicitly. Use the [PR template](../.github/pull_request_template.md)
+to report scope, checks, screenshots for UI changes, risks and follow-up work.
+For promotions, compare the proposed source with the target and confirm the
+expected commits and file changes. A merge commit can give two branches
+different tips even when their files match.
+
+### Continuous integration
+
+[Verify](../.github/workflows/ci.yml) runs on PRs targeting any of the three
+branches above and on pushes to those branches. A task branch gets its check
+through its PR. A merge also checks the resulting target branch. Review the
+result for the intended commit before promotion.
+
+CI installs the locked dependencies, checks types and lint, applies Prisma
+migrations to a disposable PostgreSQL service, runs the tests, builds the
+application and exercises authenticated HTTP flows. Git branches do not
+select a Neon database. Check the target environment separately before a
+database change. This workflow does not deploy or promote anything.
 
 Before creating or switching branches, inspect the current Git status and
 remote state. Preserve existing tracked, untracked, and ignored work. If the
@@ -50,5 +75,5 @@ Branches do not synchronize automatically. Fetching, merging, rebasing,
 cherry-picking, or promoting changes requires deliberate Git operations and
 review. Agents must not force-push, merge a pull request, promote a release
 branch, or deploy unless the maintainer explicitly authorizes the specific
-operation. Prepare changes for review into `dev`; do not push unless
-authorized.
+operation. Prepare V1 task changes for review into `v1/dev`. Push only
+when authorized.

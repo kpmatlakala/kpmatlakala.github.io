@@ -72,10 +72,10 @@ page props.
 
 ## Planned product direction
 
-The CMS and visual site builder are intended to grow in phases. Header template
-selection is implemented using the existing portfolio settings document. Footer
-template selection is the next proposed task. See [docs/PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md)
-for the phased plan and decisions still needing maintainer input.
+The [V1 admin audit](ADMIN_PORTAL_AUDIT.md) maps the editor to the database.
+It recommends correcting visitor actions and environment links first, then
+protecting article edits. The [roadmap](PRODUCT_ROADMAP.md) also tracks the
+proposed footer selector, visual previews and design choices.
 
 ## Authentication
 
