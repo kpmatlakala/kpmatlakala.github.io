@@ -3,6 +3,7 @@
 
 import React from 'react';
 import { usePortfolioData } from "@/lib/portfolio-context";
+import { StickySectionHeading } from "./StickySectionHeading";
 
 export function ServicesSection() {
   const { services, settings } = usePortfolioData();
@@ -14,18 +15,19 @@ export function ServicesSection() {
   }
 
   return (
-    <section id="services" className="scroll-mt-0 py-10 md:py-24 px-6">
-      <div className="container mx-auto max-w-6xl">
-        <div className="text-center mb-16">
-          <h2 className="text-4xl lg:text-5xl font-audiowide mb-6">
-            {servicesCopy.heading}
-          </h2>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            {servicesCopy.introduction}
-          </p>
-        </div>
+    <section
+      id="services"
+      aria-labelledby="services-heading"
+      className="scroll-mt-0 py-10 md:py-24 px-6"
+    >
+      <div className="container mx-auto grid max-w-7xl gap-12 lg:grid-cols-[minmax(13rem,0.8fr)_minmax(0,1.7fr)]">
+        <StickySectionHeading
+          id="services-heading"
+          title={servicesCopy.heading}
+          description={servicesCopy.introduction}
+        />
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid gap-8 md:grid-cols-2 xl:grid-cols-3">
           {visibleServices.map((service) => (
             <div
               key={service.id}

@@ -1,3 +1,7 @@
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import FloatingHeader from "@/components/Header/FloatingHeader";
+import { PortfolioDataProvider } from "@/lib/portfolio-context";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PORTFOLIO_DATA } from "@/lib/constants";
@@ -38,4 +42,21 @@ test("legacy stored selections fall back without changing other content", () => 
   assert.deepEqual(normalized, content);
   assert.equal(invalid.settings.headerTemplate, "old-layout");
   assert.equal(normalizeStoredHeaderTemplate(null), null);
+});
+
+test("both header templates render fixed navigation with the saved selection", () => {
+  for (const headerTemplate of ["floating", "standard"] as const) {
+    const content = structuredClone(PORTFOLIO_DATA);
+    content.settings.headerTemplate = headerTemplate;
+    const markup = renderToStaticMarkup(
+      PortfolioDataProvider({
+        value: content,
+        children: React.createElement(FloatingHeader, { activeSection: "home" }),
+      })
+    );
+    assert.match(markup, new RegExp('data-header-template="' + headerTemplate + '"'));
+    assert.match(markup, /<header[^>]*class="fixed inset-x-0 top-0 /);
+    assert.match(markup, /aria-label="Primary navigation"/);
+    assert.match(markup, /aria-label="Open menu"/);
+  }
 });

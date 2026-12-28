@@ -3,6 +3,7 @@
 
 import React from "react";
 import { usePortfolioData } from "@/lib/portfolio-context";
+import { StickySectionHeading } from "./StickySectionHeading";
 
 export function ExperienceSection() {
   const { experience, settings } = usePortfolioData();
@@ -14,17 +15,17 @@ export function ExperienceSection() {
   }
 
   return (
-    <section id="experience" className="scroll-mt-0 py-10 md:py-24 px-6 bw-gradient-bg">
-
-      <div className="container mx-auto max-w-4xl">
-        <div className="text-center mb-16">
-          <h2 className="text-4xl lg:text-5xl font-audiowide mb-6">
-            {experienceCopy.heading}
-          </h2>
-          <p className="text-xl text-muted-foreground">
-            {experienceCopy.introduction}
-          </p>
-        </div>
+    <section
+      id="experience"
+      aria-labelledby="experience-heading"
+      className="scroll-mt-0 py-10 md:py-24 px-6 bw-gradient-bg"
+    >
+      <div className="container mx-auto grid max-w-7xl gap-12 lg:grid-cols-[minmax(13rem,0.8fr)_minmax(0,1.7fr)]">
+        <StickySectionHeading
+          id="experience-heading"
+          title={experienceCopy.heading}
+          description={experienceCopy.introduction}
+        />
 
         <div className="space-y-12 relative">
           <div className="absolute left-4 top-0 bottom-0 w-1 bg-border rounded-full"></div>

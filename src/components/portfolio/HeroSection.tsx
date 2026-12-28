@@ -10,6 +10,7 @@ export function HeroSection() {
   const [isLoaded, setIsLoaded] = useState(false);
   const [scrollY, setScrollY] = useState(0);
   const [screenType, setScreenType] = useState("desktop");
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
   const { profile, settings } = usePortfolioData();
   const heroCopy = settings.siteCopy.hero;
@@ -43,17 +44,37 @@ export function HeroSection() {
       setScreenType(determineScreenType());
     };
 
-    const handleScroll = () => setScrollY(window.scrollY);
+    const motionPreference = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    );
+    const handleMotionPreferenceChange = () => {
+      setPrefersReducedMotion(motionPreference.matches);
+      if (motionPreference.matches) {
+        setScrollY(0);
+      }
+    };
+    const handleScroll = () => {
+      if (!motionPreference.matches) {
+        setScrollY(window.scrollY);
+      }
+    };
 
     // Set initial screen type
     handleResize();
+    handleMotionPreferenceChange();
+    handleScroll();
 
     window.addEventListener("scroll", handleScroll);
     window.addEventListener("resize", handleResize);
+    motionPreference.addEventListener("change", handleMotionPreferenceChange);
 
     return () => {
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", handleResize);
+      motionPreference.removeEventListener(
+        "change",
+        handleMotionPreferenceChange
+      );
     };
   }, []);
 
@@ -64,7 +85,9 @@ export function HeroSection() {
       style={{
         backgroundImage: `radial-gradient(circle at 25% 25%, hsl(var(--foreground)) 1px, transparent 1px)`,
         backgroundSize: "50px 50px",
-        transform: `translateY(${scrollY * 0.3}px)`,
+        transform: prefersReducedMotion
+          ? undefined
+          : `translateY(${scrollY * 0.3}px)`,
       }}
     />
   );
@@ -85,21 +108,30 @@ export function HeroSection() {
         }
       `}
       >
-        <Image
-          src={
-            size === "large"
-              ? profile.bannerImage || profile.profileImage
-              : profile.profileImage
-          }
-          alt="Profile"
-          layout="fill" // or "responsive" depending on your container setup
-          objectFit={size === "large" ? "contain" : "cover"}
-          className="grayscale hover:grayscale-0 transition-all duration-700"
-          priority={false} // lazy loading by default unless priority is true
-          sizes="100vw" // optional, helps with responsive loading
-        />
+        <div
+          className="absolute inset-0"
+          style={{
+            transform: prefersReducedMotion
+              ? undefined
+              : `translate3d(0, clamp(-3.5%, ${Math.min(0, scrollY * -0.08)}px, 0%), 0) scale(1.08)`,
+          }}
+        >
+          <Image
+            src={
+              size === "large"
+                ? profile.bannerImage || profile.profileImage
+                : profile.profileImage
+            }
+            alt="Profile"
+            layout="fill" // or "responsive" depending on your container setup
+            objectFit={size === "large" ? "contain" : "cover"}
+            className="grayscale hover:grayscale-0 transition-all duration-700"
+            priority={false} // lazy loading by default unless priority is true
+            sizes="100vw" // optional, helps with responsive loading
+          />
 
-        <div className="absolute bottom-0 left-0 right-0 p-16 bg-gradient-to-t from-primary-foreground to-transparent"></div>
+          <div className="absolute bottom-0 left-0 right-0 p-16 bg-gradient-to-t from-primary-foreground to-transparent"></div>
+        </div>
       </div>
 
       {/* Floating badge */}

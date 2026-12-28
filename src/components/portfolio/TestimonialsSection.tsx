@@ -2,6 +2,7 @@
 
 import { Quote } from "lucide-react";
 import { usePortfolioData } from "@/lib/portfolio-context";
+import { StickySectionHeading } from "./StickySectionHeading";
 
 export function TestimonialsSection() {
   const { testimonials } = usePortfolioData();
@@ -16,19 +17,15 @@ export function TestimonialsSection() {
   return (
     <section
       id="testimonials"
-      className="scroll-mt-24 px-6 py-16 md:py-24"
       aria-labelledby="testimonials-heading"
+      className="scroll-mt-24 px-6 py-16 md:py-24"
     >
-      <div className="container mx-auto max-w-7xl">
-        <div className="mb-12 text-center">
-          <h2
-            id="testimonials-heading"
-            className="text-4xl font-audiowide lg:text-5xl"
-          >
-            Testimonials
-          </h2>
-        </div>
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div className="container mx-auto grid max-w-7xl gap-12 lg:grid-cols-[minmax(13rem,0.8fr)_minmax(0,1.7fr)]">
+        <StickySectionHeading
+          id="testimonials-heading"
+          title="Testimonials"
+        />
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {visibleTestimonials.map((testimonial) => (
             <figure
               key={testimonial.id}

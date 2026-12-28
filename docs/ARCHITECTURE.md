@@ -149,8 +149,9 @@ The admin portal is an early CMS, not a fully self-managed site builder:
 - The editor can configure the fields in `settings.siteCopy.header` and
   `settings.siteCopy.footer`. The header selector stores
   `settings.headerTemplate` in the portfolio document. The public header shares
-  its branding, navigation and menu across Floating (fixed) and Standard
-  (normal page flow). `src/lib/header-templates.ts` defines the catalogue and
+  its branding, navigation and menu across Floating and Standard. Both stay
+  fixed at the top and respond to scrolling. `src/lib/header-templates.ts`
+  defines the catalogue and
   defaults missing or unknown stored values to Floating. The API rejects
   unsupported selections. `src/components/Footer.tsx` renders the footer.
   Footer template selection is not implemented.

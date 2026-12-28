@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { usePortfolioData } from "@/lib/portfolio-context";
 import { ProjectCard } from "@/components/ui/ProjectCard";
 import IframeProjectCard from "../ui/IFrameProjectCard";
+import { StickySectionHeading } from "./StickySectionHeading";
 
 export function ProjectsSection() {
   const [showAll, setShowAll] = useState(false);
@@ -35,52 +36,50 @@ export function ProjectsSection() {
   }
 
   return (
-    <section id="projects" className="scroll-mt-0 py-16 md:py-24 px-6">
-      <div className="container mx-auto max-w-7xl">
-        {/* Header */}
-        <div className="text-center mb-16">
-          <h2 className="text-4xl lg:text-5xl font-audiowide mb-6">
-            {projectsCopy.heading}
-          </h2>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            {projectsCopy.introduction}
-          </p>
-        </div>
+    <section
+      id="projects"
+      aria-labelledby="projects-heading"
+      className="scroll-mt-0 py-16 md:py-24 px-6"
+    >
+      <div className="container mx-auto grid max-w-7xl gap-12 lg:grid-cols-[minmax(13rem,0.8fr)_minmax(0,1.7fr)]">
+        <StickySectionHeading
+          id="projects-heading"
+          title={projectsCopy.heading}
+          description={projectsCopy.introduction}
+        />
 
-        {/* Projects Grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {firstThree.map((project) => (
-            <ProjectCard key={project.id} project={project} />
-          ))}
-
-          {/* Iframe project full-width */}
-          {iframeProject && (
-            <div className="col-span-full">
-              <IframeProjectCard project={iframeProject} />
-            </div>
-          )}
-
-          {/* Show remaining projects on toggle */}
-          {showAll &&
-            remainingProjects.map((project) => (
+        <div>
+          <div className="grid gap-8 md:grid-cols-2 xl:grid-cols-3">
+            {firstThree.map((project) => (
               <ProjectCard key={project.id} project={project} />
             ))}
-        </div>
 
-        {/* Toggle Button */}
-        {remainingProjects.length > 0 && (
-          <div className="text-center mt-10">
-            <button
-              type="button"
-              onClick={() => setShowAll(!showAll)}
-              className="rounded-md border border-border px-6 py-3 transition hover:bg-accent"
-            >
-              {showAll
-                ? projectsCopy.showLessLabel
-                : projectsCopy.showMoreLabel}
-            </button>
+            {iframeProject && (
+              <div className="col-span-full">
+                <IframeProjectCard project={iframeProject} />
+              </div>
+            )}
+
+            {showAll &&
+              remainingProjects.map((project) => (
+                <ProjectCard key={project.id} project={project} />
+              ))}
           </div>
-        )}
+
+          {remainingProjects.length > 0 && (
+            <div className="mt-10 text-center">
+              <button
+                type="button"
+                onClick={() => setShowAll(!showAll)}
+                className="rounded-md border border-border px-6 py-3 transition hover:bg-accent"
+              >
+                {showAll
+                  ? projectsCopy.showLessLabel
+                  : projectsCopy.showMoreLabel}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

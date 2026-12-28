@@ -70,7 +70,9 @@ not the committed defaults or GitHub.
 
 The header template is stored in `settings.headerTemplate`. Select Floating or
 Standard under Header & navigation and save to publish the change. Both use
-the same copy and navigation. Footer template selection is not yet available. The visitor theme toggle stores that visitor's light/dark/system
+the same copy, navigation, fixed positioning, and scroll response. Footer
+template selection is not yet available. The visitor theme toggle stores that
+visitor's light/dark/system
 preference in browser `localStorage`, not as a site-wide admin setting. There
 is no saved visual preview/draft configuration. See
 [docs/PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md) for proposed separate work.

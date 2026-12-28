@@ -1,6 +1,7 @@
 "use client";
 
 import { usePortfolioData } from "@/lib/portfolio-context";
+import { StickySectionHeading } from "./StickySectionHeading";
 
 export function SkillsSection() {
   const { skills, settings } = usePortfolioData();
@@ -18,16 +19,14 @@ export function SkillsSection() {
   return (
     <section
       id="skills"
-      className="scroll-mt-24 px-6 py-10 md:py-24"
       aria-labelledby="skills-heading"
+      className="scroll-mt-24 px-6 py-10 md:py-24"
     >
-      <div className="container mx-auto max-w-5xl">
-        <h2
+      <div className="container mx-auto grid max-w-7xl gap-12 lg:grid-cols-[minmax(13rem,0.8fr)_minmax(0,1.7fr)]">
+        <StickySectionHeading
           id="skills-heading"
-          className="mb-10 text-3xl font-bold font-audiowide md:text-4xl"
-        >
-          {skillsCopy.skillsHeading}
-        </h2>
+          title={skillsCopy.skillsHeading}
+        />
         <div className="space-y-6">
           {visibleSkills.map((skill) => (
             <div

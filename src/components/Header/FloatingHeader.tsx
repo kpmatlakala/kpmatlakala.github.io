@@ -23,7 +23,7 @@ export default function FloatingHeader({ activeSection }: NavbarProps) {
   );
   const { settings } = usePortfolioData();
   const headerCopy = settings.siteCopy.header;
-  const isFloating = resolveHeaderTemplate(settings.headerTemplate) === "floating";
+  const headerTemplate = resolveHeaderTemplate(settings.headerTemplate);
   const pathname = usePathname();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLElement>(null);
@@ -37,12 +37,12 @@ export default function FloatingHeader({ activeSection }: NavbarProps) {
     }));
 
   useEffect(() => {
-    if (!isFloating) return;
+
     const handleScroll = () => setIsScrolled(window.scrollY > 20);
     handleScroll();
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [isFloating]);
+  }, []);
 
   useEffect(() => {
     const isLocalDevelopment =
@@ -106,11 +106,11 @@ export default function FloatingHeader({ activeSection }: NavbarProps) {
   };
 
   return (
-    <header className={`${isFloating ? "fixed inset-x-0 top-0" : "relative"} z-50 transition-all duration-500 ease-out`}>
+    <header data-header-template={headerTemplate} className="fixed inset-x-0 top-0 z-50 transition-all duration-500 ease-out">
       <div className="container mx-auto grid grid-cols-[1fr_auto_1fr] items-center px-6 py-4">
         <div
           className={`col-start-1 transition-all duration-300 ${
-            isFloating && isScrolled
+            isScrolled
               ? "scale-95 bg-background/40 p-1 backdrop-blur-md"
               : "scale-100"
           }`}
@@ -129,7 +129,7 @@ export default function FloatingHeader({ activeSection }: NavbarProps) {
         <div className="col-start-2 hidden items-center gap-2 lg:flex">
           <div
             className={`rounded-full border border-border/20 transition-all duration-300 ${
-              isFloating && isScrolled
+              isScrolled
                 ? "bg-background/50 px-1 py-2 backdrop-blur-md"
                 : "bg-background/5 px-2 py-3 shadow-lg backdrop-blur-sm"
             }`}

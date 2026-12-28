@@ -15,7 +15,7 @@ export const HEADER_TEMPLATES: ReadonlyArray<{
   {
     id: "standard",
     label: "Standard",
-    description: "Sits at the top of the page and scrolls away with it.",
+    description: "Keeps the standard navigation floating at the top while visitors scroll.",
   },
 ];
 

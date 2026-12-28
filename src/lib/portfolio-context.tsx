@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from "react";
+import React, { createContext, useContext, type ReactNode } from "react";
 import { PORTFOLIO_DATA } from "@/lib/constants";
 import type { PortfolioData } from "@/lib/portfolio-data";
 
