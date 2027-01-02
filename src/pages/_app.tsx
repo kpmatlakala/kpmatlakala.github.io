@@ -3,6 +3,7 @@
 import type { AppProps } from "next/app";
 import Head from "next/head";
 import "../styles/globals.css";
+import { MotionPreferenceProvider } from "@/components/ui/MotionPreferenceProvider";
 import { ThemeProvider } from "@/components/ui/ThemeProvider";
 import { PortfolioDataProvider } from "@/lib/portfolio-context";
 import type { PortfolioData } from "@/lib/portfolio-data";
@@ -41,7 +42,9 @@ export default function MyApp({
       <div className="font-montserrat theme-transition">
         <ThemeProvider defaultTheme="system" storageKey="ui-theme">
           <PortfolioDataProvider value={pageProps.portfolioData ?? PORTFOLIO_DATA}>
-            <Component {...pageProps} />
+            <MotionPreferenceProvider>
+              <Component {...pageProps} />
+            </MotionPreferenceProvider>
           </PortfolioDataProvider>
         </ThemeProvider>
       </div>

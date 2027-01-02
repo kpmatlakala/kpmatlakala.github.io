@@ -16,12 +16,14 @@ to GitHub or committed default content.
 
 Website content is managed through the guided editor:
 
-- View portfolio overview counts.
-- Open the full content document.
+- Expand Website content in the main sidebar to select a section.
+- Edit one section at a time in the main workspace.
 - Reorder, show, hide, add, edit, duplicate, or remove supported content.
 - Manage homepage section layout separately from individual field content.
 - Edit profile, header/navigation copy and links, page copy, and footer copy.
 - Select the Floating or Standard homepage header under Header & navigation.
+  Floating uses detached header elements; Standard is a solid, full-width fixed
+  header with centered links and a compact scrolled state.
   Profile, Header & navigation, Projects & writing page, and Project placement
   are site-wide settings rather than reorderable homepage blocks.
 - Create custom text sections alongside the built-in homepage templates.
@@ -66,6 +68,10 @@ slugs across concurrent app instances.
 - Automatic synchronization of local edits to GitHub.
 
 The header template selection shares the existing copy and navigation fields.
+When Hero and About are adjacent and visible in homepage section order, About
+scrolls over a receding Hero. Visitors control parallax and reduced motion in
+Settings from the public quick-access menu. Both local options default on.
+The transition does not run when either section is hidden or reordered.
 Footer copy is editable without a footer template selector. Section
 visibility is presentational only and does not protect data included in public
 page props.
@@ -97,3 +103,40 @@ site filters hidden items during rendering, but hidden content is not private.
 Public page props exclude hidden records and unknown fields. Authenticated
 admins receive the full content document. Committed defaults are public in
 Git and the client bundle. Never commit private information.
+
+
+## Local motion settings
+
+Parallax and reduced-motion controls have moved out of the admin dashboard.
+Open the public site's quick-access menu and select the **Settings** tab inside the drawer. Changes apply immediately and are saved only in that browser's
+`localStorage`, independently of website content and other visitors.
+No admin save or database write is involved. The obsolete Appearance tab has
+been removed. Existing stored site-copy effects fields are retained for data
+compatibility and no longer drive public motion. See [Architecture](ARCHITECTURE.md).
+
+## Website content navigation
+
+Website content is a collapsible sidebar disclosure. Its submenu contains
+Page layout and all 15 content editors, with counts for repeatable content.
+Descriptions appear in the selected editor rather than repeated cards.
+Page layout retains section ordering, visibility, removal, and add controls;
+site-wide settings are accessed from the sidebar. The card grid, Open content
+editor button, and modal section navigation have been removed.
+
+Collapsing the submenu keeps the current editor open. Switching sections or
+workspace tabs preserves unsaved values in dashboard state. Save and Discard
+still apply to the whole website content document. Local motion preferences
+are separate from content saves.
+On smaller screens, the disclosure expands into a scrollable section list
+below the two workspace tabs.
+
+On mobile and tablet, selecting a section closes the submenu to leave room
+for the editor. Expand Website content again to choose another section.
+
+
+## Compact workspace
+
+The admin uses the available window width without a centered maximum-width
+container. The desktop sidebar is 228px wide; the header and save bar use
+compact spacing. Editors use flat surfaces with 12?16px padding, tighter field
+gaps, and a save bar at the bottom edge. Changes are scoped to admin components.

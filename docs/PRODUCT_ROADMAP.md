@@ -63,10 +63,16 @@ implementation of the remaining roadmap.
 
 **Status: Implemented.**
 
-Floating preserves the existing fixed header. Standard uses the same branding,
-navigation and menu in normal page flow. The selection is saved through the
-existing portfolio settings API. Missing or unknown stored selections default
-to Floating. Unsupported submitted selections are rejected.
+Floating preserves the detached logo, centered navigation pill and circular
+menu in a fixed header. Standard shares the same navigation and interactions in
+a solid, full-width fixed header with centered links and a subtle compact state
+on scroll. When Hero and About are visible next to each other in section order,
+About layers over the receding Hero; hidden or reordered sections retain normal
+flow. The admin can enable or disable the transition from Header & navigation,
+while visitors' reduced-motion preferences remain respected. The admin toggle
+uses the existing site-copy JSON storage, without adding a database column.
+Missing or unknown stored
+selections default to Floating. Unsupported submitted selections are rejected.
 
 ### Phase 3 — Footer template selector
 
@@ -113,9 +119,6 @@ migration rules.
 
 Resolve these with the maintainer before the corresponding implementation:
 
-- The initial Standard and Floating layouts share the current design and
-  navigation. Confirm any layout-specific accessibility and mobile details
-  during implementation.
 - Which footer layouts and independently configurable fields are desired?
 - Which theme options are supported site design settings versus visitor-local
   preferences?

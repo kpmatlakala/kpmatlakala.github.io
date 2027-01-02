@@ -37,7 +37,7 @@ export async function allowAdminLogin(headers?: Record<string, unknown>) {
     }
     if (await increment("global") > GLOBAL_LIMIT) return false;
     return !ipKey || await increment(ipKey) <= IP_LIMIT;
-  });
+  }, { maxWait: 10_000 });
 
   // Remove old hashed buckets occasionally. Cleanup failure does not bypass limits.
   if (Math.random() < 0.01) {

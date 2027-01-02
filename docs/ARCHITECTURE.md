@@ -143,17 +143,32 @@ branch rather than Git, and a fresh database branch starts without articles.
 The admin portal is an early CMS, not a fully self-managed site builder:
 
 - `src/components/admin/PortfolioContentEditor.tsx` edits portfolio values
-  represented by the existing content document. The website section manager
+  represented by the existing content document. The dashboard owns section
+  selection and a collapsible Website content sidebar submenu, using the
+  editor's shared section catalogue. One editor renders inline at a time;
+  repeated section cards and modal navigation are removed. Unsaved values
+  remain in dashboard state when changing sections or tabs. The website section manager
   supports ordering, showing/hiding, adding/removing supported sections, and
   creating custom heading-and-text sections.
 - The editor can configure the fields in `settings.siteCopy.header` and
   `settings.siteCopy.footer`. The header selector stores
   `settings.headerTemplate` in the portfolio document. The public header shares
   its branding, navigation and menu across Floating and Standard. Both stay
-  fixed at the top and respond to scrolling. `src/lib/header-templates.ts`
-  defines the catalogue and
+  fixed at the top and share navigation, menu interactions, and active-section
+  state. Floating retains its detached logo, navigation pill and circular menu;
+  Standard uses an opaque, full-width surface and centered links that compact
+  when scrolling. `src/lib/header-templates.ts` defines the catalogue and
   defaults missing or unknown stored values to Floating. The API rejects
-  unsupported selections. `src/components/Footer.tsx` renders the footer.
+  unsupported selections. The homepage layers Hero behind About with a
+  geometry-driven scroll transition only when both sections are visible and
+  adjacent in the CMS section order and the browser-local parallax option is
+  enabled. The top of About's incoming background blurs and reveals the banner
+  briefly before becoming opaque; About copy is left-aligned in a 60%-width
+  column on desktop. Both local motion
+  options default on. Disabling the override restores
+  normal flow under reduced motion. Legacy site-copy effects fields remain
+  compatible with stored documents but no longer control public motion.
+  `src/components/Footer.tsx` renders the footer.
   Footer template selection is not implemented.
 - The theme toggle in `src/components/ui/ToggleTheme.tsx` cycles through light,
   dark, and system modes. `src/components/ui/ThemeProvider.tsx` saves that
@@ -188,3 +203,28 @@ When changing routes, auth, schemas, content shape, or storage, inspect all
 related pages and API callers and update the applicable docs. Treat limitations
 above as observed behavior to account for, not permission to introduce a new
 database, integration, or feature without an approved task.
+
+## Header and landing transition
+
+Client composition, geometry, reduced motion and local UI verification are detailed
+in [UI transitions](UI_TRANSITIONS.md). Server routing and CMS persistence retain
+their existing boundaries.
+
+
+## Browser-local settings
+
+The public quick-access drawer has Menu and Settings tabs. Switching tabs
+replaces the drawer body without changing the URL, page position, or shared
+header. `BrowserMotionSettings` renders the controls inside the Settings panel.
+There is no separate Settings page or server loader. Preferences are never
+sent to the content API. `MotionPreferenceProvider` is mounted in `_app.tsx` and saves
+`parallaxEnabled` and `ignoreReducedMotion` under
+`portfolio-motion-preferences:v1` in localStorage. `BrowserMotionSettings` edits them
+immediately; `PortfolioLanding` reads them. Both default on independently of
+legacy CMS effects values.
+
+Reloads and fresh tabs on the same origin retain these choices. Storage events
+update other open tabs. Different browsers and origins (including admin/public
+subdomains) have independent preferences. Invalid storage values fall back to
+typed defaults; unavailable storage leaves controls usable for the current
+page session and displays a persistence notice. No database migration is used.

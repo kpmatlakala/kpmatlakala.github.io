@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, Box, Download, Menu, Settings, X } from "lucide-react";
 
+import { BrowserMotionSettings } from "@/components/ui/BrowserMotionSettings";
 import { ThemeToggle } from "../ui/ToggleTheme";
 import { usePortfolioData } from "@/lib/portfolio-context";
 import { resolveHeaderTemplate } from "@/lib/header-templates";
@@ -16,6 +17,7 @@ interface NavbarProps {
 export default function FloatingHeader({ activeSection }: NavbarProps) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [drawerView, setDrawerView] = useState<"menu" | "settings">("menu");
   const [workAndWritingUrl, setWorkAndWritingUrl] = useState(
     process.env.NODE_ENV === "development"
       ? "http://blogs.localhost:3000"
@@ -33,14 +35,14 @@ export default function FloatingHeader({ activeSection }: NavbarProps) {
     .map((item) => ({
       name: item.label,
       href:
-        item.href === "work-and-writing" ? workAndWritingUrl : item.href,
+        item.href === "work-and-writing" ? workAndWritingUrl :
+          pathname !== "/" && item.href.startsWith("#") ? `/${item.href}` : item.href,
     }));
 
   useEffect(() => {
-
     const handleScroll = () => setIsScrolled(window.scrollY > 20);
     handleScroll();
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -76,9 +78,9 @@ export default function FloatingHeader({ activeSection }: NavbarProps) {
         return;
       }
 
-      const focusableElements = drawerRef.current.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled])'
-      );
+      const focusableElements = Array.from(drawerRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), [tabindex="0"]'
+      )).filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0);
       const firstElement = focusableElements[0];
       const lastElement = focusableElements[focusableElements.length - 1];
 
@@ -100,18 +102,37 @@ export default function FloatingHeader({ activeSection }: NavbarProps) {
   }, [isMenuOpen]);
 
   const handleLogoClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    if (pathname === "/settings") return;
+    if (pathname !== "/") return;
     event.preventDefault();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   };
 
   return (
-    <header data-header-template={headerTemplate} className="fixed inset-x-0 top-0 z-50 transition-all duration-500 ease-out">
-      <div className="container mx-auto grid grid-cols-[1fr_auto_1fr] items-center px-6 py-4">
+    <header
+      data-header-template={headerTemplate}
+      className={
+        headerTemplate === "standard"
+          ? "fixed inset-x-0 top-0 z-50 border-b border-border bg-background text-foreground shadow-sm"
+          : "fixed inset-x-0 top-0 z-50 transition-all duration-500 ease-out"
+      }
+    >
+      <div
+        className={`container mx-auto grid grid-cols-[1fr_auto_1fr] items-center px-6 ${
+          headerTemplate === "standard"
+            ? `transition-[height] duration-300 ${
+                isScrolled ? "h-14" : "h-[72px]"
+              }`
+            : "py-4"
+        }`}
+      >
         <div
-          className={`col-start-1 transition-all duration-300 ${
-            isScrolled
-              ? "scale-95 bg-background/40 p-1 backdrop-blur-md"
+          className={`col-start-1 w-fit justify-self-start transition-all duration-300 ${
+            headerTemplate === "standard"
+              ? isScrolled
+                ? "scale-95"
+                : "scale-100"
+              : isScrolled
+              ? "scale-95 rounded-full bg-background/40 p-1 shadow-lg backdrop-blur-md"
               : "scale-100"
           }`}
         >
@@ -126,23 +147,40 @@ export default function FloatingHeader({ activeSection }: NavbarProps) {
           </Link>
         </div>
 
-        <div className="col-start-2 hidden items-center gap-2 lg:flex">
+        <div
+          className={`col-start-2 hidden items-center gap-2 lg:flex ${
+            headerTemplate === "standard" ? "justify-center" : ""
+          }`}
+        >
           <div
-            className={`rounded-full border border-border/20 transition-all duration-300 ${
-              isScrolled
-                ? "bg-background/50 px-1 py-2 backdrop-blur-md"
-                : "bg-background/5 px-2 py-3 shadow-lg backdrop-blur-sm"
-            }`}
+            className={
+              headerTemplate === "standard"
+                ? "max-w-[calc(100cqw-12rem)] overflow-x-auto bg-transparent"
+                : `rounded-full border border-border/20 transition-all duration-300 ${
+                    isScrolled
+                      ? "bg-background/50 px-1 py-2 backdrop-blur-md"
+                      : "bg-background/5 px-2 py-3 shadow-lg backdrop-blur-sm"
+                  }`
+            }
           >
             <nav aria-label="Primary navigation">
-              <ul className="flex gap-1">
+              <ul
+                className={`flex ${
+                  headerTemplate === "standard" ? "gap-6" : "gap-1"
+                }`}
+              >
                 {navLinks.map((link) => {
                   const isActive = activeSection === link.href.substring(1);
                   return (
-                    <li key={link.name}>
+                    <li key={link.name} className={headerTemplate === "standard" ? "shrink-0" : undefined}>
                       <a
                         href={link.href}
-                        className={`relative group rounded-full border-b-2 px-4 py-2 text-sm transition-all duration-300 ${
+                        aria-current={isActive ? "location" : undefined}
+                        className={`relative group ${
+                          headerTemplate === "standard"
+                            ? "whitespace-nowrap border-b-2 px-1 py-2"
+                            : "rounded-full border-b-2 px-4 py-2"
+                        } text-sm transition-all duration-300 ${
                           isActive
                             ? "border-primary text-primary"
                             : "border-transparent text-foreground/80 hover:border-primary/60 hover:text-primary"
@@ -161,11 +199,18 @@ export default function FloatingHeader({ activeSection }: NavbarProps) {
         <button
           ref={menuButtonRef}
           type="button"
-          className="col-start-3 flex h-10 w-10 items-center justify-center justify-self-end rounded-full border border-border/20 bg-background/40 text-foreground shadow-lg backdrop-blur-md hover:bg-background/60"
+          className={`col-start-3 flex h-10 w-10 items-center justify-center justify-self-end text-foreground ${
+            headerTemplate === "standard"
+              ? "rounded-md border border-border bg-transparent"
+              : "rounded-full border border-border/20 bg-background/40 shadow-lg backdrop-blur-md hover:bg-background/60"
+          }`}
           aria-label={isMenuOpen ? "Close menu" : "Open menu"}
           aria-expanded={isMenuOpen}
           aria-controls="site-menu"
-          onClick={() => setIsMenuOpen(!isMenuOpen)}
+          onClick={() => {
+            if (!isMenuOpen) setDrawerView("menu");
+            setIsMenuOpen(!isMenuOpen);
+          }}
         >
           {isMenuOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
@@ -184,9 +229,9 @@ export default function FloatingHeader({ activeSection }: NavbarProps) {
               role="dialog"
               aria-modal="true"
               aria-labelledby="site-menu-title"
-              className="relative ml-auto flex h-full w-80 max-w-[85vw] flex-col border-l border-border/20 bg-background text-foreground shadow-xl"
+              className="relative ml-auto flex h-full min-h-0 w-80 max-w-[85vw] flex-col border-l border-border/20 bg-background text-foreground shadow-xl"
             >
-              <div className="mb-3 flex items-center justify-between border-b border-border/20 px-6 py-4">
+              <div className="flex shrink-0 items-center justify-between border-b border-border/20 px-6 py-4">
                 <h2 id="site-menu-title" className="text-base font-medium">
                   {headerCopy.menuHeading}
                 </h2>
@@ -200,7 +245,34 @@ export default function FloatingHeader({ activeSection }: NavbarProps) {
                 </button>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 px-6 pt-4">
+              <div role="tablist" aria-label="Quick-access panels" className="grid shrink-0 grid-cols-2 gap-1 border-b border-border px-4 py-2">
+                {(["menu", "settings"] as const).map((view) => (
+                  <button
+                    key={view}
+                    id={`site-menu-${view}-tab`}
+                    type="button"
+                    role="tab"
+                    aria-selected={drawerView === view}
+                    aria-controls={`site-menu-${view}-panel`}
+                    tabIndex={drawerView === view ? 0 : -1}
+                    onClick={() => setDrawerView(view)}
+                    onKeyDown={(event) => {
+                      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+                      event.preventDefault();
+                      const next = event.key === "Home" ? "menu" : event.key === "End" ? "settings" : view === "menu" ? "settings" : "menu";
+                      setDrawerView(next);
+                      document.getElementById(`site-menu-${next}-tab`)?.focus();
+                    }}
+                    className={`flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm transition ${drawerView === view ? "bg-accent font-medium text-foreground" : "text-muted-foreground hover:bg-accent/50"}`}
+                  >
+                    {view === "menu" ? <Menu className="h-4 w-4" /> : <Settings className="h-4 w-4" />}
+                    {view === "menu" ? "Menu" : headerCopy.settingsLabel}
+                  </button>
+                ))}
+              </div>
+              <div id="site-menu-menu-panel" role="tabpanel" aria-labelledby="site-menu-menu-tab" hidden={drawerView !== "menu"} className={drawerView === "menu" ? "flex min-h-0 flex-1 flex-col overflow-y-auto" : "hidden"}>
+              <div className="grid grid-cols-2 gap-2 px-6 pt-4">
+
                 <div className="flex flex-col items-center gap-1 text-xs text-muted-foreground">
                   {headerCopy.themeLabel}
                   <ThemeToggle />
@@ -209,12 +281,7 @@ export default function FloatingHeader({ activeSection }: NavbarProps) {
                   {headerCopy.threeDLabel}
                   <Box className="h-4 w-4 opacity-50" />
                 </div>
-                <div className="flex flex-col items-center gap-1 text-xs text-muted-foreground">
-                  <Link href="/settings" className="hover:underline">
-                    {headerCopy.settingsLabel}
-                  </Link>
-                  <Settings className="h-4 w-4" />
-                </div>
+
               </div>
 
               <nav
@@ -230,6 +297,7 @@ export default function FloatingHeader({ activeSection }: NavbarProps) {
                     <a
                       key={link.name}
                       href={link.href}
+                      aria-current={isActive ? "location" : undefined}
                       onClick={() => setIsMenuOpen(false)}
                       className={`group flex items-center justify-between rounded-lg px-4 py-3 transition-all ${
                         isActive
@@ -244,7 +312,7 @@ export default function FloatingHeader({ activeSection }: NavbarProps) {
                 })}
               </nav>
 
-              <div className="space-y-2 border-t border-border/20 px-6 py-4">
+              <div className="mt-auto space-y-2 border-t border-border/20 px-6 py-4">
                 <a
                   className="flex w-full items-center justify-start rounded-md bg-secondary px-4 py-2 text-secondary-foreground hover:bg-accent"
                   href={headerCopy.resumeHref}
@@ -266,6 +334,10 @@ export default function FloatingHeader({ activeSection }: NavbarProps) {
                 >
                   {headerCopy.feedbackLabel}
                 </a>
+              </div>
+              </div>
+              <div id="site-menu-settings-panel" role="tabpanel" aria-labelledby="site-menu-settings-tab" hidden={drawerView !== "settings"} className={drawerView === "settings" ? "min-h-0 flex-1 overflow-y-auto px-4 py-4" : "hidden"}>
+                {drawerView === "settings" && <BrowserMotionSettings />}
               </div>
             </aside>
           </div>

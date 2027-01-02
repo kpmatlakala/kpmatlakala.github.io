@@ -70,7 +70,16 @@ not the committed defaults or GitHub.
 
 The header template is stored in `settings.headerTemplate`. Select Floating or
 Standard under Header & navigation and save to publish the change. Both use
-the same copy, navigation, fixed positioning, and scroll response. Footer
+the same copy, navigation, fixed positioning, and menu interactions. Floating
+uses a detached logo, navigation pill and circular menu; Standard uses a solid
+full-width bar with centered links that compacts while scrolling. When Hero
+and About are visible next to each other in section order, scrolling layers
+About over a slowly receding Hero; hidden or reordered sections retain normal
+flow. Parallax and Ignore reduced-motion preference are local browser options
+under Settings in the public quick-access menu. Both default on, take effect
+immediately, and save only to browser localStorage. They do not publish content
+or use the admin content API. Legacy site-copy effects values are retained for
+compatibility but no longer control public motion. Footer
 template selection is not yet available. The visitor theme toggle stores that
 visitor's light/dark/system
 preference in browser `localStorage`, not as a site-wide admin setting. There

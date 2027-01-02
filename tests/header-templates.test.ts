@@ -44,7 +44,9 @@ test("legacy stored selections fall back without changing other content", () => 
   assert.equal(normalizeStoredHeaderTemplate(null), null);
 });
 
-test("both header templates render fixed navigation with the saved selection", () => {
+test("both header templates share fixed navigation and have distinct layouts", () => {
+  const markupByTemplate = new Map<string, string>();
+
   for (const headerTemplate of ["floating", "standard"] as const) {
     const content = structuredClone(PORTFOLIO_DATA);
     content.settings.headerTemplate = headerTemplate;
@@ -54,9 +56,14 @@ test("both header templates render fixed navigation with the saved selection", (
         children: React.createElement(FloatingHeader, { activeSection: "home" }),
       })
     );
+    markupByTemplate.set(headerTemplate, markup);
     assert.match(markup, new RegExp('data-header-template="' + headerTemplate + '"'));
     assert.match(markup, /<header[^>]*class="fixed inset-x-0 top-0 /);
     assert.match(markup, /aria-label="Primary navigation"/);
     assert.match(markup, /aria-label="Open menu"/);
   }
+
+  assert.match(markupByTemplate.get("floating")!, /rounded-full border border-border\/20/);
+  assert.match(markupByTemplate.get("standard")!, /border-b border-border bg-background/);
+  assert.match(markupByTemplate.get("standard")!, /class="flex gap-6"/);
 });

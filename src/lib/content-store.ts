@@ -98,6 +98,10 @@ function addContentDefaults(content: PortfolioData): PortfolioData {
       siteCopy: {
         ...defaultCopy,
         ...storedCopy,
+        effects: {
+          ...defaultCopy.effects,
+          ...storedCopy?.effects,
+        },
         header: {
           ...defaultCopy.header,
           ...storedCopy?.header,

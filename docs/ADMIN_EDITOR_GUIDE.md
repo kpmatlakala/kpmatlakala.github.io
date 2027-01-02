@@ -16,8 +16,7 @@ The browser returns to the admin dashboard after sign-in.
 The Website section layout panel controls the main portfolio homepage:
 
 - Profile, Header & navigation, Projects & writing page, and Project placement
-  are settings rather than homepage blocks. They remain locked in the layout
-  list and expose an Edit action instead of visibility or reorder controls.
+  are site-wide settings accessed from the sidebar, rather than homepage blocks.
 - The visible eye button shows or hides a section.
 - The up and down buttons promote or demote a section.
 - Remove keeps the section content available and removes it from the ordered
@@ -36,8 +35,12 @@ visual templates for them.
 
 ## Content sections
 
-Each content card opens in a full-screen editor with grouped section navigation.
-Use the **Open content editor** button or **Edit** on a card.
+Click **Website content** in the main sidebar to expand or collapse its section
+list. Select a section to edit it directly in the main workspace. Counts show
+the number of repeatable entries; descriptions appear above the selected form.
+Use **Page layout** for section ordering and visibility. Collapsing the list
+keeps the current editor open, and switching sections preserves unsaved edits.
+The save bar applies to the full website document.
 
 Inside an editor:
 
@@ -47,11 +50,18 @@ Inside an editor:
 - Nested string lists can be reordered and edited.
 
 The **Header & navigation** editor changes the logo text, links, and menu
-labels. Choose **Floating** to keep the header visible while scrolling or
-**Standard** to let it scroll away. Both share the same content and styling.
-Save changes to apply the selection to the public homepage. Floating is the
-default for existing content. The **Footer** editor changes its message and
-copyright text. Footer template selection is not yet available.
+labels. Both templates stay fixed while scrolling and share the same navigation
+and menu interactions. **Floating** keeps the independent logo, centered pill
+and circular menu; **Standard** uses a solid, full-width bar with centered
+links and a compact scrolled state. Save changes to apply the selection to the
+public homepage. Floating is the default for existing content. The **Footer**
+editor changes its message and copyright text. Footer template selection is
+not yet available.
+
+Parallax and reduced motion are browser preferences. On the public site, open
+the quick-access drawer and select its **Settings** tab. Both options default on and save
+automatically for that browser; changing them does not publish website content.
+The selected content section opens inline on desktop and mobile.
 
 The site theme toggle is a visitor preference (light, dark, or system) saved in
 that browser's local storage; it is not a site-wide design setting managed by
@@ -105,3 +115,6 @@ npm run build
 
 Then verify the passcode login, desktop/mobile navigation, content save/discard
 flow, section visibility and ordering, article search, and public rendering.
+
+On mobile and tablet, selecting a section closes the submenu to leave room
+for the editor. Expand Website content again to choose another section.

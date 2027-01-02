@@ -10,12 +10,12 @@ export const HEADER_TEMPLATES: ReadonlyArray<{
   {
     id: "floating",
     label: "Floating",
-    description: "Stays visible at the top while visitors scroll.",
+    description: "Independent logo, floating navigation pill and menu.",
   },
   {
     id: "standard",
     label: "Standard",
-    description: "Keeps the standard navigation floating at the top while visitors scroll.",
+    description: "Solid full-width header with centered navigation and menu.",
   },
 ];
 

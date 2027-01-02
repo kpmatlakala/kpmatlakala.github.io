@@ -523,6 +523,10 @@ export const PORTFOLIO_DATA = {
       blogs: true,
     },
     siteCopy: {
+      effects: {
+        heroAboutParallax: true,
+        ignoreReducedMotion: true,
+      },
       header: {
         logoText: "KPM",
         resumeHref: "/KP-Matlakala-Resume.pdf",

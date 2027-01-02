@@ -144,6 +144,13 @@ const portfolioDataSchema = z
           .optional(),
         siteCopy: z
           .object({
+            effects: z
+              .object({
+                heroAboutParallax: z.boolean().optional(),
+                ignoreReducedMotion: z.boolean().optional(),
+              })
+              .strip()
+              .optional(),
             header: z
               .object({
                 logoText: z.string().optional(),

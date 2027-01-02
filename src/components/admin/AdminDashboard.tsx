@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { signOut } from "next-auth/react";
 import Head from "next/head";
 import {
   ArrowUpRight,
-  BriefcaseBusiness,
   Check,
+  ChevronDown,
   Circle,
   Clock3,
   FileText,
@@ -23,7 +23,8 @@ import {
 import type { Article, ArticleStatus } from "@/lib/articles";
 import type { PortfolioData } from "@/lib/portfolio-data";
 import { isPortfolioData } from "@/lib/portfolio-validation";
-import { PortfolioContentEditor } from "@/components/admin/PortfolioContentEditor";
+import styles from "./AdminDashboard.module.css";
+import { getContentSections, PortfolioContentEditor } from "@/components/admin/PortfolioContentEditor";
 
 interface AdminDashboardProps {
   portfolioData: PortfolioData;
@@ -117,12 +118,22 @@ export function AdminDashboard({
   const [articleForm, setArticleForm] =
     useState<ArticleFormState>(EMPTY_ARTICLE);
   const [activeTab, setActiveTab] = useState<"site" | "articles">("site");
+  const [isContentExpanded, setIsContentExpanded] = useState(false);
+  const [selectedContentSection, setSelectedContentSection] = useState<string | null>(null);
+  const workspaceHeadingRef = useRef<HTMLHeadingElement>(null);
+  const contentSections = getContentSections(siteContent);
+  const openContentSection = (title: string | null) => {
+    setSelectedContentSection(title);
+    setActiveTab("site");
+    setIsContentExpanded(window.matchMedia("(min-width: 1024px)").matches);
+    window.requestAnimationFrame(() => workspaceHeadingRef.current?.focus());
+  };
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [isSavingContent, setIsSavingContent] = useState(false);
   const [isSavingArticle, setIsSavingArticle] = useState(false);
   const [savedContentJson, setSavedContentJson] = useState(
-    JSON.stringify(portfolioData)
+    JSON.stringify(portfolioData, null, 2)
   );
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [articleSearch, setArticleSearch] = useState("");
@@ -324,7 +335,7 @@ export function AdminDashboard({
   };
 
   const fieldClass =
-    "mt-2 w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-foreground outline-none transition focus:border-foreground focus:ring-2 focus:ring-foreground/10";
+    "mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-foreground outline-none transition focus:border-foreground focus:ring-2 focus:ring-foreground/10";
   const activeTabTitle =
     activeTab === "site" ? "Website content" : "Articles";
   const publishedCount = articleList.filter(
@@ -350,28 +361,33 @@ export function AdminDashboard({
       <Head>
         <title>{activeTabTitle} | Portfolio Admin</title>
       </Head>
-      <main className="min-h-screen bg-muted/40 text-foreground">
-        <div className="min-h-screen lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
-          <aside className="border-b border-border bg-card lg:border-b-0 lg:border-r">
-            <div className="flex min-h-16 items-center gap-3 border-b border-border px-5 py-4 lg:px-7">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-foreground text-background">
+      <main className={`${styles.workspace} min-h-screen bg-muted/40 text-foreground`}>
+        <div className="min-h-screen lg:grid lg:grid-cols-[228px_minmax(0,1fr)]">
+          <aside className={`${styles.sidebar} border-b border-border bg-card lg:border-b-0 lg:border-r`}>
+            <div className="flex min-h-14 items-center gap-2.5 border-b border-border px-3 py-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-foreground text-background">
                 <LayoutDashboard className="h-5 w-5" />
               </span>
               <div>
-                <p className="font-semibold leading-tight">Studio</p>
+                <p className="font-semibold leading-tight">KPM / Studio</p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   Portfolio workspace
                 </p>
               </div>
             </div>
 
-            <div className="flex gap-2 overflow-x-auto p-3 lg:block lg:space-y-1 lg:px-4 lg:py-7">
-              <p className="hidden px-3 pb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground lg:block">
+            <nav aria-label="Admin workspace" className={`${styles.navigation} p-2 lg:space-y-0.5 lg:py-3`}>
+              <p className="hidden px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground lg:block">
                 Manage
               </p>
               <button
                 type="button"
-                onClick={() => setActiveTab("site")}
+                onClick={() => {
+                  setActiveTab("site");
+                  setIsContentExpanded(activeTab === "site" ? !isContentExpanded : true);
+                }}
+                aria-expanded={activeTab === "site" && isContentExpanded}
+                aria-controls="website-content-sections"
                 aria-pressed={activeTab === "site"}
                 className={`flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition lg:w-full ${
                   activeTab === "site"
@@ -381,10 +397,25 @@ export function AdminDashboard({
               >
                 <Globe2 className="h-4 w-4" />
                 Website content
-                {activeTab === "site" && (
-                  <span className="ml-auto hidden h-1.5 w-1.5 rounded-full bg-foreground lg:block" />
-                )}
+                <ChevronDown aria-hidden="true" className={`ml-auto h-4 w-4 transition-transform ${activeTab === "site" && isContentExpanded ? "rotate-180" : ""}`} />
               </button>
+              <div id="website-content-sections" hidden={activeTab !== "site" || !isContentExpanded} className={styles.contentMenu}>
+                <button type="button" onClick={() => openContentSection(null)} aria-current={selectedContentSection === null ? "page" : undefined}>
+                  <span>Page layout</span>
+                </button>
+                {contentSections.map((section) => (
+                  <button
+                    key={section.title}
+                    type="button"
+                    onClick={() => openContentSection(section.title)}
+                    aria-current={selectedContentSection === section.title ? "page" : undefined}
+                    title={section.description}
+                  >
+                    <span>{section.title}</span>
+                    {Array.isArray(section.value) && <span className={styles.sectionCount}>{section.value.length}</span>}
+                  </button>
+                ))}
+              </div>
               <button
                 type="button"
                 onClick={() => setActiveTab("articles")}
@@ -401,22 +432,8 @@ export function AdminDashboard({
                   {articleList.length}
                 </span>
               </button>
-            </div>
 
-            <div className="hidden px-5 lg:block lg:px-6">
-              <div className="rounded-xl border border-border bg-background p-4">
-                <div className="flex items-center gap-2 text-sm font-medium">
-                  <span className="relative flex h-2 w-2">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-foreground/30" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-foreground" />
-                  </span>
-                  Workspace ready
-                </div>
-                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                  Your portfolio content and writing are managed here.
-                </p>
-              </div>
-            </div>
+            </nav>
 
             <div className="mt-auto hidden border-t border-border p-4 lg:block">
               <div className="flex items-center gap-3 rounded-lg px-2 py-2">
@@ -442,19 +459,22 @@ export function AdminDashboard({
 
           <div className="min-w-0">
             <header className="border-b border-border bg-card/80">
-              <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-4 px-5 py-4 sm:px-8 lg:px-10">
+              <div className="flex min-h-14 items-center justify-between gap-3 px-3 py-2 sm:px-4">
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-muted-foreground">
                     Portfolio / {activeTabTitle}
                   </p>
-                  <h1 className="mt-1 truncate text-xl font-semibold tracking-tight sm:text-2xl">
+                  <h1 ref={workspaceHeadingRef} tabIndex={-1} className="truncate text-lg font-semibold tracking-tight">
                     {activeTab === "site"
-                      ? "Manage your website"
+                      ? "Website content"
                       : "Your articles"}
                   </h1>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  {activeTab === "site" && (
+                  <a href="https://kpmatlakala.co.za" target="_blank" rel="noopener noreferrer" aria-label="View public site" className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent">
+                    <span className="hidden sm:inline">View public site</span><ArrowUpRight className="h-4 w-4" />
+                  </a>
+                  {activeTab !== "articles" && (
                     <span
                       className={`hidden items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium sm:flex ${
                         hasUnsavedContent
@@ -481,28 +501,18 @@ export function AdminDashboard({
               </div>
             </header>
 
-            <div className="mx-auto max-w-[1500px] px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-10">
-              <div className="mb-7 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div id="admin-content" className={styles.workArea}>
+              {activeTab !== "site" && <div className="flex flex-col justify-between gap-2 border-b border-border px-3 py-3 sm:flex-row sm:items-end sm:px-4">
                 <div>
                   <p className="text-sm text-muted-foreground">
                     Welcome back, {adminName}.
                   </p>
-                  <h2 className="mt-1 text-2xl font-semibold tracking-tight">
-                    {activeTab === "site"
-                      ? "Let’s keep your portfolio current."
-                      : "Write and manage your stories."}
+                  <h2 className="mt-1 text-xl font-semibold tracking-tight">
+                    Write and manage your stories.
                   </h2>
                 </div>
-                <a
-                  href="https://kpmatlakala.co.za"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex w-fit items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2.5 text-sm font-medium transition hover:bg-accent"
-                >
-                  View public site
-                  <ArrowUpRight className="h-4 w-4" />
-                </a>
-              </div>
+
+              </div>}
 
               {notice && (
                 <div
@@ -532,76 +542,18 @@ export function AdminDashboard({
                 </p>
               )}
 
-              {activeTab === "site" ? (
+              {activeTab !== "articles" ? (
                 <>
-                  <section
-                    aria-label="Portfolio overview"
-                    className="mb-6 grid gap-4 sm:grid-cols-3"
-                  >
-                    {[
-                      {
-                        label: "Projects",
-                        value: siteContent.projects.length,
-                        icon: BriefcaseBusiness,
-                        detail: `${siteContent.projects.filter((project) => project.visible !== false).length} visible`,
-                      },
-                      {
-                        label: "Experience",
-                        value: siteContent.experience.length,
-                        icon: LayoutDashboard,
-                        detail: "Career timeline",
-                      },
-                      {
-                        label: "Published articles",
-                        value: publishedCount,
-                        icon: FileText,
-                        detail: `${draftCount} drafts`,
-                      },
-                    ].map(({ label, value, detail, icon: Icon }) => (
-                      <div
-                        key={label}
-                        className="rounded-xl border border-border bg-card p-4 sm:p-5"
-                      >
-                        <div className="flex items-center justify-between">
-                          <p className="text-sm text-muted-foreground">
-                            {label}
-                          </p>
-                          <Icon className="h-4 w-4 text-muted-foreground" />
-                        </div>
-                        <p className="mt-3 text-2xl font-semibold tracking-tight">
-                          {value}
-                        </p>
-                        <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
-                      </div>
-                    ))}
-                  </section>
+                  <form onSubmit={saveContent} className={styles.contentForm}>
+                    <PortfolioContentEditor
+                      content={siteContent}
+                      onChange={updateContentValue}
+                      selectedSectionTitle={selectedContentSection}
+                      onSelectSection={openContentSection}
+                    />
 
-                  <form onSubmit={saveContent} className="space-y-5">
-                    <details open className="overflow-hidden rounded-xl border border-border bg-card">
-                      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 transition hover:bg-accent/30 sm:px-6 [&::-webkit-details-marker]:hidden">
-                        <span className="min-w-0">
-                          <span className="block font-semibold">
-                            Full content document
-                          </span>
-                          <span className="mt-1 block text-sm text-muted-foreground">
-                            Customize every website section using guided fields.
-                            Choose a section to open its editor.
-                          </span>
-                        </span>
-                        <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                          Visual editor
-                        </span>
-                      </summary>
-                      <div className="border-t border-border p-5 sm:p-6">
-                        <PortfolioContentEditor
-                          content={siteContent}
-                          onChange={updateContentValue}
-                        />
-                      </div>
-                    </details>
-
-                    <details className="overflow-hidden rounded-xl border border-border bg-card">
-                      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 transition hover:bg-accent/30 sm:px-6 [&::-webkit-details-marker]:hidden">
+                    <details className="overflow-hidden border-b border-border bg-card">
+                      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-3 transition hover:bg-accent/30 sm:px-4 [&::-webkit-details-marker]:hidden">
                         <span className="text-sm font-semibold">
                           Advanced: raw JSON editor
                         </span>
@@ -609,7 +561,7 @@ export function AdminDashboard({
                           Advanced
                         </span>
                       </summary>
-                      <div className="border-t border-border p-5 sm:p-6">
+                      <div className="border-t border-border p-3 sm:p-4">
                         <p className="mb-3 text-sm text-muted-foreground">
                           Use this as an escape hatch. The server validates
                           the document when you save.
@@ -629,7 +581,7 @@ export function AdminDashboard({
                       </div>
                     </details>
 
-                    <div className="sticky bottom-4 z-30 flex items-center justify-between gap-3 rounded-xl border border-border bg-card/95 px-3 py-3 shadow-xl backdrop-blur sm:px-4">
+                    <div className={`${styles.saveBar} sticky bottom-0 z-30 flex items-center justify-between gap-3 border-t border-border bg-card px-3 py-2 sm:px-4`}>
                       <div className="hidden items-center gap-2 text-xs text-muted-foreground sm:flex">
                         {hasUnsavedContent ? (
                           <>
@@ -657,7 +609,7 @@ export function AdminDashboard({
                       <button
                         type="submit"
                         disabled={isSavingContent || !hasUnsavedContent}
-                        className="ml-auto inline-flex items-center gap-2 rounded-lg bg-foreground px-5 py-3 text-sm font-semibold text-background shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="ml-auto inline-flex items-center gap-2 rounded-lg bg-foreground px-4 py-2 text-sm font-semibold text-background shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <Save className="h-4 w-4" />
                         {isSavingContent
@@ -673,7 +625,7 @@ export function AdminDashboard({
                 <>
                   <section
                     aria-label="Article overview"
-                    className="mb-6 grid gap-4 sm:grid-cols-3"
+                    className="grid gap-2 border-b border-border p-3 sm:grid-cols-3 sm:p-4"
                   >
                     {[
                       { label: "All articles", value: articleList.length },
@@ -682,7 +634,7 @@ export function AdminDashboard({
                     ].map(({ label, value }) => (
                       <div
                         key={label}
-                        className="rounded-xl border border-border bg-card p-4 sm:p-5"
+                        className="rounded-lg border border-border bg-card p-3"
                       >
                         <p className="text-sm text-muted-foreground">{label}</p>
                         <p className="mt-3 text-2xl font-semibold tracking-tight">
@@ -692,9 +644,9 @@ export function AdminDashboard({
                     ))}
                   </section>
 
-                  <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(340px,0.9fr)]">
+                  <div className="grid items-start gap-3 p-3 sm:p-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(340px,0.9fr)]">
                     <section className="overflow-hidden rounded-xl border border-border bg-card">
-                      <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
+                      <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-3 sm:px-4">
                         <div>
                           <h3 className="font-semibold">
                             {articleForm.id ? "Edit article" : "Article editor"}
@@ -715,7 +667,7 @@ export function AdminDashboard({
                           </button>
                         )}
                       </div>
-                      <form onSubmit={saveArticle} className="space-y-4 p-5 sm:p-6">
+                      <form onSubmit={saveArticle} className="space-y-3 p-3 sm:p-4">
                         <label className="block text-sm font-medium">
                           Title
                           <input
@@ -826,7 +778,7 @@ export function AdminDashboard({
                     </section>
 
                     <section className="overflow-hidden rounded-xl border border-border bg-card">
-                      <div className="border-b border-border px-5 py-4 sm:px-6">
+                      <div className="border-b border-border px-3 py-3 sm:px-4">
                         <div className="flex items-center justify-between gap-3">
                           <div>
                             <h3 className="font-semibold">Article library</h3>

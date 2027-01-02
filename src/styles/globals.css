@@ -240,6 +240,30 @@ button,
   animation: fade-in 1s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
+.hero-orb-field {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 48%, black);
+  mask-image: linear-gradient(to bottom, transparent, black 48%, black);
+}
+
+.hero-orbit {
+  transform-origin: center;
+  animation: hero-orbit-spin 72s linear infinite;
+}
+
+.hero-orbit--reverse {
+  animation-duration: 96s;
+  animation-direction: reverse;
+}
+
+@keyframes hero-orbit-spin {
+  from {
+    transform: rotate(-32deg);
+  }
+  to {
+    transform: rotate(328deg);
+  }
+}
+
 .logo-float {
   z-index: 100;
   transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.8s;
@@ -256,6 +280,139 @@ button,
     hsl(var(--background)) 0%,
     hsl(var(--muted)) 100%
   );
+}
+
+header[data-header-template="standard"] > .container {
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+/* Header-safe native anchors, including the untransformed Hero anchor. */
+main section[id],
+.hero-about-transition[id] {
+  scroll-margin-top: 7rem;
+}
+
+.hero-about-transition {
+  position: relative;
+  isolation: isolate;
+  background: hsl(var(--background));
+}
+
+.hero-about-transition__stage {
+  position: sticky;
+  top: var(--hero-sticky-top, 0px);
+  z-index: 0;
+}
+
+.hero-about-transition__visual {
+  min-height: 100svh;
+  transform-origin: center top;
+  will-change: transform, opacity;
+}
+
+.hero-about-transition__cover {
+  position: relative;
+  z-index: 10;
+  min-height: 100svh;
+  background: linear-gradient(
+    to right,
+    hsl(var(--background)) 0%,
+    hsl(var(--background)) 50%,
+    transparent 65%
+  );
+}
+
+.hero-about-transition__cover::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 0;
+  height: 54svh;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, black 68%, transparent 100%);
+  mask-image: linear-gradient(to bottom, black 0%, black 68%, transparent 100%);
+}
+
+.hero-about-transition__cover > #about {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+}
+
+.hero-about-transition__cover > #about > .container {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-about-transition__edge {
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, black 70%, transparent 100%);
+  mask-image: linear-gradient(to bottom, black 0%, black 70%, transparent 100%);
+}
+
+@media (max-width: 1023px) {
+  .hero-about-transition__cover {
+    background: hsl(var(--background));
+  }
+
+  .hero-about-transition__cover::before {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero-bottom-fade {
+    -webkit-mask-image: linear-gradient(to right, black 0%, black 58%, transparent 86%);
+    mask-image: linear-gradient(to right, black 0%, black 58%, transparent 86%);
+  }
+}
+
+/* Focused Hero controls must remain exposed instead of moving under About. */
+.hero-about-transition[data-hero-focused] .hero-about-transition__stage {
+  position: relative;
+  top: auto;
+}
+.hero-about-transition[data-hero-focused] .hero-about-transition__visual {
+  transform: none !important;
+  opacity: 1 !important;
+  will-change: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  header[data-header-template="standard"] > .container {
+    transition: none;
+  }
+
+  .hero-about-transition:not([data-motion-override="true"])
+    .hero-about-transition__stage {
+    position: static;
+  }
+
+  .hero-about-transition:not([data-motion-override="true"])
+    .hero-about-transition__visual {
+    transform: none !important;
+    opacity: 1 !important;
+    will-change: auto;
+  }
+
+  .hero-about-transition:not([data-motion-override="true"])
+    .hero-about-transition__cover {
+    min-height: 0;
+  }
+
+  .animate-fade-in,
+  .animate-bounce {
+    animation: none !important;
+  }
+
+  .hero-orbit {
+    animation: none;
+  }
 }
 
 .bw-card-hover:hover {
